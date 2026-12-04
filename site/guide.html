@@ -242,6 +242,7 @@
           <li><b>Release</b>: the oldest tag that holds the commit, and <b>In</b>: the branches that hold it.</li>
           <li>The <b>pull or merge request</b> it belongs to, when the remote is on GitHub or GitLab.</li>
           <li>For a merge, which parent the files are compared with: pick another one in <b>Compared with</b>.</li>
+          <li>Links in the message: <code>#123</code> (and <code>!45</code> on GitLab) open the issue on GitHub, GitLab or Bitbucket, and keys like <code>ABC-123</code> open your tracker once you set it in the settings.</li>
         </ul>
         <h3>Files and diffs</h3>
         <ul>
@@ -355,6 +356,7 @@
           <li><b>Language</b> (English or Italian) and <b>theme</b> (system, light, dark).</li>
           <li>Pause the animations while the window is in the background.</li>
           <li>The <b>graph cache</b> on disk, which makes large repositories reopen at once, and a button to clear it.</li>
+          <li>The <b>issue tracker</b> of the open repository: the address that keys like <code>ABC-123</code> open, and optionally which projects to link.</li>
           <li>The <b>terminal command</b> on macOS.</li>
         </ul>
         <p>CI and pull requests use the <code>gh</code> and <code>glab</code> logins when they're there; otherwise save a token from the palette (<i>token</i>), and it goes to the Keychain, the Secret Service or the Credential Manager. Remote branches are fetched in the background every few minutes; the status bar says when, and has a button to fetch now.</p>
