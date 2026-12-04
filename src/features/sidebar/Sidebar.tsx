@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import type { CiProvider, PullRequestsReport, RefFilter, RefLabel } from "../../lib/bindings";
+import type { CiProvider, CommitSummary, PullRequestsReport, RefFilter, RefLabel } from "../../lib/bindings";
 import { pullSection } from "../pulls/pulls";
 import { CiSection } from "../ci/CiSection";
 import type { CiState } from "../ci/useCi";
 import type { GraphIndex } from "../graph/GraphIndex";
 import { useT } from "../../lib/i18n";
 import { CleanupSection } from "./CleanupSection";
+import { ReflogSection } from "./ReflogSection";
 import { inFilter } from "./refFilter";
 import { bookmarkSection, buildSections, type SidebarItem } from "./sections";
 import type { BranchDivergence } from "./upstream";
@@ -19,6 +20,8 @@ interface SidebarProps {
   version: number;
   selectedId: string | null;
   onSelectCommit: (id: string) => void;
+  /** Shows a commit of the reflog that is in no view (a ghost). */
+  onShowGhost: (commit: CommitSummary) => void;
   /** Refs the graph is limited to, or null for the whole history. */
   branchFilter: RefFilter[] | null;
   onToggleFilter: (ref: NonNullable<SidebarItem["ref"]>) => void;
@@ -58,6 +61,7 @@ export function Sidebar({
   version,
   selectedId,
   onSelectCommit,
+  onShowGhost,
   branchFilter,
   onToggleFilter,
   ci,
@@ -199,6 +203,8 @@ export function Sidebar({
           </section>
         );
       })}
+
+      <ReflogSection sessionId={sessionId} index={index} selectedId={selectedId} onSelectCommit={onSelectCommit} onShowGhost={onShowGhost} />
 
       <CleanupSection sessionId={sessionId} index={index} selectedId={selectedId} onSelectCommit={onSelectCommit} />
 
