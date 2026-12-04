@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/ehystiv/git-sea/security/advisories/new
+    about: Report it privately, not in a public issue.
+  - name: Guide
+    url: https://git-sea.ehystiv.dev/guide.html
+    about: Every view, shortcut and menu.

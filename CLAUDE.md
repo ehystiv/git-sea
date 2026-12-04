@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-git-sea is a Git history viewer for macOS, Linux and Windows built with Tauri 2: a Rust backend (`src-tauri/`, using `gix`) and a React 19 + TypeScript + Vite frontend (`src/`). It never writes to repositories, with one exception: a background `git fetch --all` (`src-tauri/src/git/fetch.rs`) that updates remote refs.
+git-sea is a Git history viewer for macOS, Linux and Windows built with Tauri 2: a Rust backend (`src-tauri/`, using `gix`) and a React 19 + TypeScript + Vite frontend (`src/`). It never writes to repositories, with one exception: a background `git fetch --all` (`src-tauri/src/git/fetch.rs`) that updates remote refs, and that a setting turns off (`src/lib/autoFetch.ts`).
 
 `PROPOSTE.md` (in Italian) lists the proposed features and improvements still to do, and the discarded ones; done ones are removed from it.
 
@@ -73,6 +73,9 @@ The UI is in English and Italian. Every user-visible text goes through `src/lib/
 - Commits follow Conventional Commits.
 - Code and comments are in English, and communication with the user is in Italian.
 - New dependencies can be added without asking, but each one must be mentioned with the reason for it.
+- `CONTRIBUTING.md` is the contributors' version of this file: keep the two in step.
+- Release commits regenerate `CHANGELOG.md` with `npx git-cliff -o CHANGELOG.md` (`cliff.toml`); the release workflow writes the release notes the same way.
+- A full `cargo update` mixes `gix` sub-crate versions and breaks the build: update crates one by one with `cargo update -p`.
 
 ## Technical notes
 

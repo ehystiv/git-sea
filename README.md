@@ -4,22 +4,39 @@
 
 A read-only Git history viewer for macOS, Linux and Windows, built to make the commit graph easy to understand: where branches go, how they merge, and what the commit tree looks like.
 
-It takes inspiration from GitKraken, with a denser, modern UI (Linear / Raycast style) and an n8n-style node canvas for the graph. It is a personal project and never writes to your repositories.
+It takes inspiration from GitKraken, with a denser, modern UI (Linear / Raycast style) and an n8n-style node canvas for the graph. It never writes to your repositories, except for an optional background `git fetch` that updates the remote branches.
 
 ## Features
 
 - **Node-canvas graph**: commits flow left to right (oldest to HEAD) on a dotted canvas with pan, zoom, pinch and "fit". Nodes show a commit-type icon (Conventional Commits), label, hash and ref badges; edges are colored per lane.
+- **Five views of one history**: the graph, a compressed topology that folds linear runs, a timeline on real dates, a plain list, and statistics. A minimap shows the whole history.
 - **Fast on large repos**: the topological walk and lane layout run in Rust and stream to the UI in chunks. On `nodejs/node` (~49k commits) the first rows appear in ~300 ms, and a cached reopen takes ~13 ms.
-- **Levels of detail**: full cards up close, tiles at medium zoom, dots and column sampling when zoomed far out. Everything is drawn on Canvas 2D and only visible columns are rendered.
-- **Commit details and diffs**: metadata, clickable parents, changed files (with rename detection) and unified or split diffs with Shiki syntax highlighting.
-- **Sidebar**: local branches, remotes, tags and stashes, with filtering. Click an entry to jump to its commit.
-- **Multiple repos in tabs**, plus a list of recent repositories.
-- **Live updates**: a file watcher on `.git` reloads the graph when refs change, keeping your position and selection.
-- **On-disk layout cache**, invalidated by an exact fingerprint of the refs.
-- **Keyboard-first**: `j`/`k` next/previous commit, `h`/`l` parent/child, `Enter` toggles details, `g h` goes to HEAD, `⌘O` opens a repo, `⌘W` closes a tab, `⌘1`–`⌘9` switches tabs (Ctrl instead of ⌘ on Linux and Windows).
+- **Search with filters**: `author:`, `path:` (following renames), `diff:` (like `git log -S`), `after:`/`before:`, `type:`/`scope:`, regular expressions.
+- **Commit details and diffs**: metadata, co-authors, the release and branches that hold the commit, its pull request, changed files with rename detection, unified or split diffs with syntax highlighting, and blame.
+- **File browser**: the whole tree of any commit, with fuzzy file search.
+- **Compare** two commits, branches or tags, as two trees or from the common base (`git diff a...b`).
+- **Statistics**: authors, activity calendar, releases and what is not released yet, commit types, most changed files and directories.
+- **CI and pull requests** from GitHub and GitLab, on the graph and in the sidebar.
+- **Sidebar**: branches, remotes, tags, stashes, bookmarks, pull requests, and refs worth cleaning up.
+- **Tabs and split view**: several repositories at once, two side by side, and recent repositories.
+- **Live updates**: file watchers reload the graph when refs or the working copy change, keeping your position and selection.
+- **Background fetch** of the remote branches every 3 minutes; it can be turned off in Settings.
+- **Keyboard-first**: `⌘K` opens the command palette, `j`/`k` next/previous commit, `h`/`l` parent/child, `/` search, `1`–`4` views (Ctrl instead of ⌘ on Linux and Windows). See the [guide](https://git-sea.ehystiv.dev/guide.html) for all of them.
+- **Images and replays**: export the graph as an image, or replay how the history grew as a GIF or video.
 - **Light and dark themes**, following the system setting, with sidebar vibrancy on macOS.
-- **Automatic updates**: the app looks for a new release at launch and every few hours, and installs it on request (on Linux, from the AppImage). This can be turned off in Settings.
-- **English and Italian**: the app follows the system language (Italian if the system is in Italian, English otherwise), and both language and theme can be changed in Settings (`⌘,`).
+- **Automatic updates**, signed, which can be turned off in Settings.
+- **English and Italian**, following the system language.
+- **Private**: no telemetry. See [SECURITY.md](SECURITY.md) for everything the app touches.
+
+## Install
+
+Download the latest release for your system from the [releases page](https://github.com/ehystiv/git-sea/releases/latest):
+
+- **macOS** (Apple silicon and Intel): the `.dmg`. The app is not notarized yet: on first launch macOS blocks it. Open **System Settings → Privacy & Security** and choose **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/git-sea.app`.
+- **Linux** (x86_64): the `.deb`, the `.rpm` or the `.AppImage`.
+- **Windows** (x64): the `-setup.exe` or the `.msi`. The installer is not signed yet, so SmartScreen may stop it: choose **More info**, then **Run anyway**.
+
+The app then updates itself.
 
 ## Stack
 
@@ -83,34 +100,13 @@ act push -W .github/workflows/ci.yml -j check --matrix platform:ubuntu-22.04
 
 ## Project structure
 
-```
-src-tauri/src/
-├── commands/   Tauri commands exposed to the frontend
-├── session.rs  Per-tab repo session (gix handle, id, load generation)
-├── git/        Repository access: commit walk, diff, stashes
-├── graph/      Lane assignment algorithm
-├── cache/      On-disk layout cache
-└── watcher/    .git file watcher
-
-src/
-├── app/        Window shell, title bar, tabs
-├── features/
-│   ├── graph/    Canvas renderer, view math, input handling
-│   ├── commits/  Virtualized list view and commit streaming
-│   ├── details/  Commit details panel and diff view
-│   ├── sidebar/  Branches, remotes, tags, stashes
-│   └── repo/     Opening repos, drag & drop, live reload
-├── components/ Shared UI primitives
-├── lib/        Generated bindings and utilities
-└── styles/     Theme tokens and global styles
-```
-
-All graph logic lives in Rust: the frontend receives rows that are already laid out (lane, color, edges) and only renders them. TypeScript types for the commands are generated by `tauri-specta` into `src/lib/bindings.ts`.
+`src-tauri/` holds the Rust backend (repository access with `gix`, lane layout, cache, watchers) and `src/` the React frontend (canvas views, panels, stores). All graph logic lives in Rust: the frontend receives rows that are already laid out and only renders them. [`CONTRIBUTING.md`](CONTRIBUTING.md) describes the architecture in more detail.
 
 ## Development tools
 
 These pages are for development only and are not part of the app build:
 
+- `app.html`: the whole app in a plain browser with a fake backend that serves a graph dump (`?data=<name>`).
 - `bench.html`: graph rendering profiler. Generate data with `cargo run --release --example bench_walk -- <repo> <rev|-> public/dev-data/<file>.json`.
 - `panel.html`: details panel with real backend data (`cargo run --example dump_commit -- <repo> "<summary>" public/dev-data/commit.json`).
 - `shell.html`: tabs and sidebar with real data.
@@ -120,18 +116,11 @@ These pages are for development only and are not part of the app build:
 
 ## Roadmap
 
-- [x] Commit walk and streaming
-- [x] Lane layout
-- [x] Node-canvas graph rendering
-- [x] Commit details and diffs
-- [x] Sidebar and tabs
-- [x] Layout cache and watcher
-- [ ] Minimap
-- [ ] Compressed topological view
-- [ ] Horizontal timeline
-- [ ] Command palette, search and filters
+The planned ideas are in [`PROPOSTE.md`](PROPOSTE.md) (in Italian); new ideas and bug reports are welcome in the [issues](https://github.com/ehystiv/git-sea/issues). [`CHANGELOG.md`](CHANGELOG.md) lists what each release brought.
 
-See [`PROPOSTE.md`](PROPOSTE.md) for the proposed features and improvements (in Italian).
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to build, test and find your way in the code.
 
 ## License
 
