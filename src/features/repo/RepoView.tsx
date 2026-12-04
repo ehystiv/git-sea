@@ -178,6 +178,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
       void queryClient.invalidateQueries({ queryKey: ["worktree", repo.sessionId] });
       void queryClient.invalidateQueries({ queryKey: ["upstreams", repo.sessionId] });
       void queryClient.invalidateQueries({ queryKey: ["cleanup", repo.sessionId] });
+      void queryClient.invalidateQueries({ queryKey: ["reflog", repo.sessionId] });
     }, [reload, queryClient, repo.sessionId]),
   );
 
@@ -468,6 +469,15 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
       if (commit) selectCommit(commit);
     },
     [mode, index, selectCommit],
+  );
+
+  // A reflog ghost is in no view: the views drop their selection, then the panel shows it.
+  const showGhost = useCallback(
+    (commit: CommitSummary) => {
+      graphRef.current?.clearSelection();
+      selectCommit(commit);
+    },
+    [selectCommit],
   );
 
   const goHistory = useCallback(
@@ -794,6 +804,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
         version={stream.version}
         selectedId={selected?.id ?? null}
         onSelectCommit={selectById}
+        onShowGhost={showGhost}
         branchFilter={branchFilter}
         onToggleFilter={toggleFilter}
         ci={ci}

@@ -82,6 +82,7 @@ export const TimelineCanvas = forwardRef<GraphCanvasHandle, TimelineCanvasProps>
         const at = index.indexOf(id);
         if (at !== null) controllerRef.current?.select(at);
       },
+      clearSelection: () => controllerRef.current?.select(null, false),
       zoomIn: () => controllerRef.current?.zoomBy(1.5),
       zoomOut: () => controllerRef.current?.zoomBy(1 / 1.5),
       fit: () => controllerRef.current?.fit(),

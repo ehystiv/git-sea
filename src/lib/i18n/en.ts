@@ -4,8 +4,6 @@
  */
 export const en = {
   language: {
-    en: "English",
-    it: "Italiano",
     system: (detected: string) => `System (${detected})`,
   },
 
@@ -89,7 +87,7 @@ export const en = {
     title: "Settings",
     close: "Close",
     language: "Language",
-    languageHint: "By default git-sea follows the system language when it is Italian, and is in English otherwise.",
+    languageHint: "By default git-sea follows the system language when it has it, and is in English otherwise. Texts not yet translated show in English.",
     theme: "Theme",
     themeSystem: "System",
     themeLight: "Light",
@@ -121,6 +119,57 @@ export const en = {
     shellLinux: "With the .deb and .rpm packages the git-sea command is already there: git-sea opens the repository of the current folder, git-sea <path> the one at that path, in a new tab.",
     shellWindows: "git-sea.exe <path> opens the repository at that path, in a new tab of the window already open.",
     shellDev: "The command can be installed only from the app in /Applications, not from a development build.",
+  },
+
+  onboarding: {
+    dialog: "Welcome tour",
+    stepOf: (n: number, total: number) => `${n} of ${total}`,
+    goTo: (n: number) => `Go to page ${n}`,
+    skip: "Skip",
+    back: "Back",
+    next: "Next",
+    done: "Start exploring",
+    guide: "Read the full guide",
+    again: "You can see this tour again from the palette or the settings.",
+    welcome: {
+      title: "Welcome to git-sea",
+      body: "git-sea draws the history of a Git repository as a map you can explore: branches, merges, tags and who did what, when.",
+      readOnly: "It only reads. It never changes your repositories; the one exception is a fetch in the background that updates the remote branches.",
+    },
+    open: {
+      title: "Open a repository",
+      body: "Each repository opens in its own tab, and the tabs come back the next time you start git-sea.",
+      folder: "Choose a folder, or drop one on the window",
+      terminal: "From a terminal: the repository of the current folder",
+      tabs: "Switch tab",
+    },
+    views: {
+      title: "Four ways to see the history",
+      body: "Every view shows the same commits. Move with j and k, search with /.",
+      graph: "Graph: every commit as a node, branches as lanes",
+      topology: "Topology: runs of commits folded into one node",
+      timeline: "Timeline: commits placed on real time",
+      stats: "Statistics: authors, releases and the most changed files",
+    },
+    details: {
+      title: "Inside a commit",
+      body: "Select a commit for its message, its files and their diffs. Blame and the whole tree of that moment are one click away.",
+      panel: "Show or hide the details",
+      compare: "Compare with the selected commit",
+      menu: "More: copy, bookmark, replay the history as a GIF",
+      shiftClick: "⇧ click",
+      rightClick: "right-click",
+    },
+    palette: {
+      title: "Everything is in the palette",
+      body: "When you don't remember where something is, open the palette and type a word: compare, replay, files, theme.",
+      palette: "Command palette",
+      settings: "Settings",
+    },
+    settingsSection: "Welcome tour",
+    show: "Show",
+    settingsHint: "The short tour of the first launch.",
+    paletteTitle: "Show the welcome tour",
   },
 
   updates: {
@@ -268,6 +317,20 @@ export const en = {
     compareWith: (other: string) => `Compare with ${other}`,
     selected: "the selected commit",
     showOnly: "Show only this",
+  },
+
+  reflog: {
+    title: "Reflog",
+    hint: "Where HEAD has been, newest first. Ghosts are commits no branch or tag reaches any more.",
+    loading: "Reading the reflog…",
+    empty: "The reflog is empty.",
+    noGhosts: "No ghost commits.",
+    all: "All",
+    ghostsOnly: "Ghosts only",
+    ghostCount: (n: number) => (n === 1 ? "1 ghost commit" : `${n} ghost commits`),
+    ghost: "Ghost: no branch or tag reaches this commit, and git gc will delete it when the reflog entry expires",
+    pruned: "Deleted by git gc: the commit is no longer in the repository",
+    notLoaded: "Not in the loaded history",
   },
 
   cleanup: {

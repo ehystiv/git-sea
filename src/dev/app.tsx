@@ -134,6 +134,15 @@ let shellInstalled = false;
       }
       case "list_stashes":
         return [];
+      case "head_reflog": {
+        // The newest commits as HEAD's moves, with two made-up ghosts dropped by a rebase.
+        const now = Date.now() / 1000;
+        const ghost = (n: number, summary: string): CommitSummary => ({ id: `${n}`.repeat(40).slice(0, 40), summary, author: "Dev", time: now - n * 3600, parents: [] });
+        const moves = dump.commits.slice(0, 6).map((commit, n) => ({ action: n === 0 ? "rebase (finish)" : "commit", message: commit.summary, commit, ghost: false }));
+        moves.splice(1, 0, { action: "rebase (start)", message: "checkout main", commit: ghost(7, "wip: try another layout"), ghost: true });
+        moves.splice(3, 0, { action: "commit (amend)", message: "fix typo", commit: ghost(8, "fix typo in the guide"), ghost: true });
+        return moves.map((move, index) => ({ index, ...move, time: now - index * 1800, previous: null, id: move.commit.id }));
+      }
       case "plugin:app|version":
         return "0.3.0";
       case "plugin:updater|check":

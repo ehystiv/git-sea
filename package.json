@@ -9,7 +9,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "vitest run"
+    "test": "vitest run",
+    "i18n:status": "vitest run src/lib/i18n/status.test.ts --reporter=verbose"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

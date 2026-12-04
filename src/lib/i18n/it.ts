@@ -2,8 +2,6 @@ import type { Messages } from "./en";
 
 export const it: Messages = {
   language: {
-    en: "English",
-    it: "Italiano",
     system: (detected) => `Sistema (${detected})`,
   },
 
@@ -86,7 +84,7 @@ export const it: Messages = {
     title: "Impostazioni",
     close: "Chiudi",
     language: "Lingua",
-    languageHint: "Di base git-sea segue la lingua del sistema quando è l'italiano, altrimenti è in inglese.",
+    languageHint: "Di base git-sea segue la lingua di sistema quando la conosce, altrimenti è in inglese. I testi non ancora tradotti sono in inglese.",
     theme: "Tema",
     themeSystem: "Sistema",
     themeLight: "Chiaro",
@@ -118,6 +116,57 @@ export const it: Messages = {
     shellLinux: "Con i pacchetti .deb e .rpm il comando git-sea c'è già: git-sea apre il repository della cartella corrente, git-sea <percorso> quello in quel percorso, in una nuova tab.",
     shellWindows: "git-sea.exe <percorso> apre il repository in quel percorso, in una nuova tab della finestra già aperta.",
     shellDev: "Il comando si installa solo dall'app in Applicazioni, non da una build di sviluppo.",
+  },
+
+  onboarding: {
+    dialog: "Tour di benvenuto",
+    stepOf: (n, total) => `${n} di ${total}`,
+    goTo: (n) => `Vai alla pagina ${n}`,
+    skip: "Salta",
+    back: "Indietro",
+    next: "Avanti",
+    done: "Inizia a esplorare",
+    guide: "Leggi la guida completa",
+    again: "Puoi rivedere questo tour dalla palette o dalle impostazioni.",
+    welcome: {
+      title: "Ti diamo il benvenuto in git-sea",
+      body: "git-sea disegna la storia di un repository Git come una mappa da esplorare: branch, merge, tag e chi ha fatto cosa, e quando.",
+      readOnly: "Legge soltanto. Non modifica mai i tuoi repository; l'unica eccezione è un fetch in background che aggiorna i branch remoti.",
+    },
+    open: {
+      title: "Apri un repository",
+      body: "Ogni repository si apre in una sua scheda, e le schede tornano al prossimo avvio di git-sea.",
+      folder: "Scegli una cartella, o trascinane una sulla finestra",
+      terminal: "Da un terminale: il repository della cartella corrente",
+      tabs: "Cambia scheda",
+    },
+    views: {
+      title: "Quattro modi di vedere la storia",
+      body: "Ogni vista mostra gli stessi commit. Muoviti con j e k, cerca con /.",
+      graph: "Grafo: ogni commit è un nodo, i branch sono corsie",
+      topology: "Topologia: le sequenze di commit piegate in un solo nodo",
+      timeline: "Timeline: i commit sul tempo reale",
+      stats: "Statistiche: autori, release e i file più modificati",
+    },
+    details: {
+      title: "Dentro un commit",
+      body: "Seleziona un commit per vederne il messaggio, i file e le differenze. Blame e l'albero completo di quel momento sono a un clic.",
+      panel: "Mostra o nasconde i dettagli",
+      compare: "Confronta con il commit selezionato",
+      menu: "Altro: copia, segnalibro, replay della storia come GIF",
+      shiftClick: "⇧ clic",
+      rightClick: "clic destro",
+    },
+    palette: {
+      title: "Tutto è nella palette",
+      body: "Quando non ricordi dov'è qualcosa, apri la palette e scrivi una parola: confronta, replay, file, tema.",
+      palette: "Palette dei comandi",
+      settings: "Impostazioni",
+    },
+    settingsSection: "Tour di benvenuto",
+    show: "Mostra",
+    settingsHint: "Il breve tour del primo avvio.",
+    paletteTitle: "Mostra il tour di benvenuto",
   },
 
   updates: {
@@ -265,6 +314,20 @@ export const it: Messages = {
     compareWith: (other) => `Confronta con ${other}`,
     selected: "il commit selezionato",
     showOnly: "Mostra solo questo",
+  },
+
+  reflog: {
+    title: "Reflog",
+    hint: "Dove è stato HEAD, dal più recente. I fantasmi sono commit che nessun branch o tag raggiunge più.",
+    loading: "Leggo il reflog…",
+    empty: "Il reflog è vuoto.",
+    noGhosts: "Nessun commit fantasma.",
+    all: "Tutti",
+    ghostsOnly: "Solo fantasmi",
+    ghostCount: (n: number) => (n === 1 ? "1 commit fantasma" : `${n} commit fantasma`),
+    ghost: "Fantasma: nessun branch o tag raggiunge questo commit, e git gc lo cancellerà quando la voce del reflog scade",
+    pruned: "Cancellato da git gc: il commit non è più nel repository",
+    notLoaded: "Non nella storia caricata",
   },
 
   cleanup: {

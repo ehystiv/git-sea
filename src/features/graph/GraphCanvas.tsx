@@ -73,6 +73,8 @@ const ARROW = { left: "←", right: "→", up: "↑", down: "↓" } as const;
 export interface GraphCanvasHandle {
   /** Selects the commit and brings it to the centre of the view. */
   selectById: (id: string) => void;
+  /** Leaves no commit selected, as when one outside the view (a reflog ghost) is shown. */
+  clearSelection: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
   /** Shows the whole history. */
@@ -144,6 +146,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
         const at = index.indexOf(id);
         if (at !== null) controllerRef.current?.select(at);
       },
+      clearSelection: () => controllerRef.current?.select(null, false),
       zoomIn: () => controllerRef.current?.zoomBy(1.25),
       zoomOut: () => controllerRef.current?.zoomBy(1 / 1.25),
       fit: () => controllerRef.current?.fit(),

@@ -3,7 +3,6 @@
 Le proposte ancora da fare. L'app resta di sola lettura sui repository. Quelle realizzate si tolgono da qui: la storia di git le conserva.
 
 ## Capire la storia
-- **Vista del reflog:** dove stava HEAD prima di un rebase o reset, con i commit "fantasma" non più nel grafo.
 - **Firme GPG/SSH** come badge nel pannello dettagli.
 - **Diff tra due tag come pagina di release:** commit raggruppati per tipo, autori, PR unite, partendo dal pannello del confronto.
 - **Storia di un intervallo di righe** come `git log -L`: dal blame si scelgono le righe e si vede come sono cambiate.

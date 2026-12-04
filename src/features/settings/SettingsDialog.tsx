@@ -4,7 +4,7 @@ import { commands } from "../../lib/bindings";
 import { formatBytes } from "../../lib/format";
 import { useAppVersion } from "../updates/UpdateDialog";
 import { useUpdates } from "../updates/updatesStore";
-import { LANGUAGE_CHOICES, useLanguage, useSystemLanguage, useT, type LanguageChoice } from "../../lib/i18n";
+import { LANGUAGE_CHOICES, languageName, parseChoice, useLanguage, useSystemLanguage, useT, type LanguageChoice } from "../../lib/i18n";
 import { IS_MAC } from "../../lib/platform";
 import { useTheme } from "../../lib/theme";
 import { THEME_MODES, type ThemeMode } from "../../lib/themeLogic";
@@ -13,8 +13,12 @@ import { useTabs } from "../../app/tabsStore";
 import { normalizePath } from "../../app/tabsLogic";
 import { isHttps, parseProjects, trackerUrl } from "../details/messageLinks";
 import { useTrackers } from "../details/trackersStore";
+import { useOnboarding } from "../onboarding/onboardingStore";
 import { useSettings } from "./settingsStore";
 import styles from "./SettingsDialog.module.css";
+
+/** Past this many choices the language picker is a menu: one row of buttons would not fit. */
+const MAX_SEGMENTS = 4;
 
 /** App settings: language and theme. Opened from the title bar, the native menu (⌘,) and the palette. */
 export function SettingsDialog() {
@@ -45,7 +49,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [onClose]);
 
-  const languageLabel = (c: LanguageChoice) => (c === "system" ? m.language.system(m.language[system]) : m.language[c]);
+  const languageLabel = (c: LanguageChoice) => (c === "system" ? m.language.system(languageName(system)) : languageName(c));
   const themeLabel: Record<ThemeMode, string> = { system: m.settings.themeSystem, light: m.settings.themeLight, dark: m.settings.themeDark };
 
   return (
@@ -60,7 +64,17 @@ function Dialog({ onClose }: { onClose: () => void }) {
 
         <section className={styles.row}>
           <h3 id="settings-language">{m.settings.language}</h3>
-          <Segmented labelledBy="settings-language" options={LANGUAGE_CHOICES} value={choice} label={languageLabel} onChange={setChoice} autoFocus />
+          {LANGUAGE_CHOICES.length <= MAX_SEGMENTS ? (
+            <Segmented labelledBy="settings-language" options={LANGUAGE_CHOICES} value={choice} label={languageLabel} onChange={setChoice} autoFocus />
+          ) : (
+            <select className={styles.select} aria-labelledby="settings-language" value={choice} onChange={(e) => setChoice(parseChoice(e.target.value))} autoFocus>
+              {LANGUAGE_CHOICES.map((c) => (
+                <option key={c} value={c}>
+                  {languageLabel(c)}
+                </option>
+              ))}
+            </select>
+          )}
           <p className={styles.hint}>{m.settings.languageHint}</p>
         </section>
 
@@ -85,6 +99,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
         <ShellCommandSection />
 
         <CacheSection />
+
+        <TourSection onShow={onClose} />
       </div>
     </div>
   );
@@ -263,6 +279,30 @@ function CacheSection() {
         </button>
       </div>
       <p className={styles.hint}>{m.settings.cacheHint}</p>
+    </section>
+  );
+}
+
+/** Opens the welcome tour of the first launch again, in place of the settings. */
+function TourSection({ onShow }: { onShow: () => void }) {
+  const m = useT();
+  const start = useOnboarding((s) => s.start);
+  return (
+    <section className={styles.row}>
+      <h3>{m.onboarding.settingsSection}</h3>
+      <div className={styles.cache}>
+        <span>{m.onboarding.settingsHint}</span>
+        <button
+          type="button"
+          className={styles.button}
+          onClick={() => {
+            onShow();
+            start();
+          }}
+        >
+          {m.onboarding.show}
+        </button>
+      </div>
     </section>
   );
 }
