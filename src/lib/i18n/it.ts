@@ -267,6 +267,20 @@ export const it: Messages = {
     showOnly: "Mostra solo questo",
   },
 
+  reflog: {
+    title: "Reflog",
+    hint: "Dove è stato HEAD, dal più recente. I fantasmi sono commit che nessun branch o tag raggiunge più.",
+    loading: "Leggo il reflog…",
+    empty: "Il reflog è vuoto.",
+    noGhosts: "Nessun commit fantasma.",
+    all: "Tutti",
+    ghostsOnly: "Solo fantasmi",
+    ghostCount: (n: number) => (n === 1 ? "1 commit fantasma" : `${n} commit fantasma`),
+    ghost: "Fantasma: nessun branch o tag raggiunge questo commit, e git gc lo cancellerà quando la voce del reflog scade",
+    pruned: "Cancellato da git gc: il commit non è più nel repository",
+    notLoaded: "Non nella storia caricata",
+  },
+
   cleanup: {
     title: "Pulizia",
     hint: "Solo un elenco: git-sea non cancella niente. Copia un comando per eseguirlo tu.",
