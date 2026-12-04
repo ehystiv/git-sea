@@ -14,7 +14,7 @@ import { useSettings } from "../features/settings/settingsStore";
 import { commands } from "../lib/bindings";
 import { pickRepoFolder } from "../lib/dialog";
 import { describeError } from "../lib/errors";
-import { LANGUAGE_CHOICES, useLanguage, useSystemLanguage, useT } from "../lib/i18n";
+import { LANGUAGE_CHOICES, languageName, useLanguage, useSystemLanguage, useT } from "../lib/i18n";
 import { hasModKey, IS_MAC, modShortcut } from "../lib/platform";
 import { useTheme } from "../lib/theme";
 import { findTabByPath, normalizePath } from "./tabsLogic";
@@ -207,7 +207,7 @@ export function App() {
         ...LANGUAGE_CHOICES.filter((choice) => choice !== languageChoice).map((choice) => ({
           id: `app:language:${choice}`,
           group: m.palette.groups.settings,
-          title: m.app.languageTo(choice === "system" ? m.language.system(m.language[systemLanguage]) : m.language[choice]),
+          title: m.app.languageTo(choice === "system" ? m.language.system(languageName(systemLanguage)) : languageName(choice)),
           keywords: "language lingua english italiano inglese",
           run: () => setLanguage(choice),
         })),

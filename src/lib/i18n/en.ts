@@ -4,8 +4,6 @@
  */
 export const en = {
   language: {
-    en: "English",
-    it: "Italiano",
     system: (detected: string) => `System (${detected})`,
   },
 
@@ -89,7 +87,7 @@ export const en = {
     title: "Settings",
     close: "Close",
     language: "Language",
-    languageHint: "By default git-sea follows the system language when it is Italian, and is in English otherwise.",
+    languageHint: "By default git-sea follows the system language when it has it, and is in English otherwise. Texts not yet translated show in English.",
     theme: "Theme",
     themeSystem: "System",
     themeLight: "Light",

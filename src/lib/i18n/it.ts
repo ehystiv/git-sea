@@ -2,8 +2,6 @@ import type { Messages } from "./en";
 
 export const it: Messages = {
   language: {
-    en: "English",
-    it: "Italiano",
     system: (detected) => `Sistema (${detected})`,
   },
 
@@ -86,7 +84,7 @@ export const it: Messages = {
     title: "Impostazioni",
     close: "Chiudi",
     language: "Lingua",
-    languageHint: "Di base git-sea segue la lingua del sistema quando è l'italiano, altrimenti è in inglese.",
+    languageHint: "Di base git-sea segue la lingua di sistema quando la conosce, altrimenti è in inglese. I testi non ancora tradotti sono in inglese.",
     theme: "Tema",
     themeSystem: "Sistema",
     themeLight: "Chiaro",

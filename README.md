@@ -118,6 +118,10 @@ These pages are for development only and are not part of the app build:
 
 `public/dev-data/` is ignored by git.
 
+## Translations
+
+git-sea is in English and Italian. To translate it into your language, read [TRANSLATING.md](TRANSLATING.md).
+
 ## Roadmap
 
 - [x] Commit walk and streaming

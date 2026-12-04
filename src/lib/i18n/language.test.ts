@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { languageOf, parseChoice, resolveLanguage } from "./language";
+import { backendLanguageOf, languageOf, parseChoice, resolveLanguage } from "./language";
 
 describe("languageOf", () => {
   it("recognises Italian in any of its forms", () => {
@@ -27,5 +27,12 @@ describe("parseChoice", () => {
     expect(parseChoice("system")).toBe("system");
     expect(parseChoice("fr")).toBe("system");
     expect(parseChoice(undefined)).toBe("system");
+  });
+});
+
+describe("backendLanguageOf", () => {
+  it("keeps the languages the backend has", () => {
+    expect(backendLanguageOf("en")).toBe("en");
+    expect(backendLanguageOf("it")).toBe("it");
   });
 });
