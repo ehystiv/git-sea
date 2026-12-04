@@ -1,0 +1,175 @@
+# Changelog
+
+Every release of git-sea, generated from the commit messages.
+
+## Unreleased
+
+### Features
+
+- **settings:** Turn the background fetch off
+
+## 0.5.0 (2026-10-23)
+
+### Features
+
+- **authors:** Read co-authors from Co-authored-by trailers
+- **files:** Browse every file of the selected commit
+- **compare:** Compare from the common base, like git diff a...b
+- **stats:** Most changed files and directories
+- **graph:** Conventional Commits types, colours and filters
+- **stats:** Heatmap of the changes over time
+- **stats:** Releases, their rhythm and what is not released yet
+- **sidebar:** List the refs worth cleaning up
+- **stats:** Rank the most changed files by lines
+
+### Documentation
+
+- List the proposals still to evaluate
+- Keep only the proposals still to do
+- **site:** A guide to every view, shortcut and hidden command
+
+## 0.4.5 (2026-10-22)
+
+### Fixes
+
+- **stats:** Use the whole width for the statistics
+
+## 0.4.4 (2026-10-22)
+
+### Fixes
+
+- **stats:** Keep the details panel closed in the statistics view
+
+## 0.4.3 (2026-10-21)
+
+### Features
+
+- **authors:** Name authors as .mailmap says
+- **stats:** A statistics view with activity, hours and commits by author
+- **cli:** Open repositories from a terminal with `git-sea`
+
+### Documentation
+
+- **site:** The statistics view, the terminal command and the view keys
+
+## 0.4.2 (2026-10-19)
+
+### Features
+
+- **details:** Blame a file and follow renames in its history
+- **details:** Show the branches and the first tag that hold a commit
+- **graph:** Show pull and merge requests on their commits
+- **replay:** Replay the history as it grew, and save it as a GIF or a video
+- **replay:** Bring each commit in with the graph's arrival animation
+- **replay:** Pick where the replay starts and ends, and how fast it goes
+- **replay:** Record videos at 60 fps
+
+### Fixes
+
+- **details:** Show that the panel's link buttons can be clicked
+- **replay:** Follow the size of the view when the window is resized
+- **replay:** Draw a commit only once it is reached, with its links
+
+## 0.4.1 (2026-10-19)
+
+### Features
+
+- **graph:** Follow HEAD and new commits after a reload
+- **sidebar:** Collapse the sidebar to give the views the whole width
+- **settings:** Keep animations running without the window's focus
+- **app:** Show two repositories at once in a split view
+- **titlebar:** Close a tab with a middle click
+
+### Fixes
+
+- **graph:** Show a commit's details when it is clicked again after its CI
+
+## 0.4.0 (2026-10-17)
+
+### Features
+
+- **tabs:** Reopen the tabs at launch and reorder them by dragging
+- **diff:** Highlight the changed words inside modified lines
+- Compare two commits, show ahead/behind of the upstreams and file history
+- Go back and forward through the selected commits
+- Right-click menu on commits
+- Bookmark commits
+- **search:** Find the commits that add or remove a text
+- **search:** Combine terms, filter by date and match regular expressions
+- **search:** Search among the ancestors of a commit
+- **cache:** Remove unused graph files and show the cache in the settings
+- Say when a partial clone lacks the objects a command needs
+- Update the app from GitHub releases
+- **timeline:** Add the minimap
+- Export the visible view as a PNG
+- **sidebar:** Resize the sidebar to read long branch names
+- Drag the zoom controls and the minimap to any corner
+- **graph:** A clicked node bobs like a float pushed into the water
+- **graph:** Ripples on the water around a clicked node
+- **tabs:** Show the drag of a tab while it happens
+
+### Fixes
+
+- **details:** Keep a long parent summary from widening the panel
+- **sidebar:** Keep the ahead/behind badges inside the sidebar
+- No empty frame while a view is resized
+- **i18n:** Call the graph's rows branches, not lanes
+- **status:** Drop the lane count from the status bar
+
+### Documentation
+
+- List proposed features and improvements
+- Remove the old project plan
+- Mark the navigation and search proposals as done
+- Mark the distribution and quality proposals as done
+- Mark the view proposals as done
+
+## 0.3.0 (2026-10-17)
+
+### Features
+
+- Support Windows
+- English and Italian UI, with a settings dialog
+
+### Fixes
+
+- **windows:** Embed the app manifest in test binaries too
+
+### Documentation
+
+- Mention Windows on the site and in the README
+
+## 0.2.0 (2026-10-17)
+
+### Features
+
+- Support Linux
+
+### Fixes
+
+- **watcher:** Ignore file opens and reads, which inotify reports on Linux
+
+### Documentation
+
+- **site:** Mirror the real app in the hero preview and fix mobile overflow
+- Mention Linux on the site and in the README
+
+## 0.1.0 (2026-10-16)
+
+### Features
+
+- Add read-only git graph viewer
+- Add minimap, topology, timeline, command palette, search and filters
+- **topology:** Animate opening and closing a run
+- Local changes, background fetch and animated arrival of new commits
+- Float the details panel above the views as a drawer
+- Fish in the background and flow dots on their own canvas
+- **ci:** Show workflows, their runs and where they would start
+- Add app logo and icons
+
+### Documentation
+
+- Add project README
+- Add CLAUDE.md with commands and architecture notes
+- Add project site and GitHub Pages deploy
+

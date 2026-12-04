@@ -50,7 +50,22 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       id: ${{ steps.create.outputs.id }}
+      notes: ${{ steps.create.outputs.notes }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      # The notes are the commits since the previous tag, grouped by type (cliff.toml). The app's
+      # update dialog shows them too.
+      - name: Write the release notes
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4
+        with:
+          config: cliff.toml
+          args: --unreleased --tag v${{ needs.version.outputs.version }} --strip all
+        env:
+          OUTPUT: release-notes.md
+
       - name: Create a draft release
         id: create
         env:
@@ -61,10 +76,11 @@ jobs:
             -f tag_name="v$VERSION" \
             -f target_commitish="$GITHUB_SHA" \
             -f name="git-sea v$VERSION" \
-            -f body="See the commits since the previous release for the changes." \
+            -F body=@release-notes.md \
             -F draft=true \
             --jq .id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
+          { echo "notes<<END_OF_NOTES"; cat release-notes.md; echo "END_OF_NOTES"; } >> "$GITHUB_OUTPUT"
 
   build:
     needs: [version, create-release]
@@ -140,6 +156,8 @@ jobs:
         with:
           args: ${{ matrix.args }}
           releaseId: ${{ needs.create-release.outputs.id }}
+          # The notes in latest.json, which the app's update dialog shows.
+          releaseBody: ${{ needs.create-release.outputs.notes }}
 
       - name: Upload build artifacts
         if: needs.version.outputs.publish != 'true'
