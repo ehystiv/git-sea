@@ -5,6 +5,7 @@ import { formatBytes } from "../../lib/format";
 import { useAppVersion } from "../updates/UpdateDialog";
 import { useUpdates } from "../updates/updatesStore";
 import { LANGUAGE_CHOICES, useLanguage, useSystemLanguage, useT, type LanguageChoice } from "../../lib/i18n";
+import { useAutoFetch } from "../../lib/autoFetch";
 import { IS_MAC } from "../../lib/platform";
 import { useTheme } from "../../lib/theme";
 import { THEME_MODES, type ThemeMode } from "../../lib/themeLogic";
@@ -27,6 +28,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const system = useSystemLanguage();
   const themeMode = useTheme((s) => s.mode);
   const setTheme = useTheme((s) => s.setMode);
+  const autoFetch = useAutoFetch((s) => s.autoFetch);
+  const setAutoFetch = useAutoFetch((s) => s.setAutoFetch);
   const pauseUnfocused = useFocusPause((s) => s.pauseUnfocused);
   const setPauseUnfocused = useFocusPause((s) => s.setPauseUnfocused);
 
@@ -72,6 +75,15 @@ function Dialog({ onClose }: { onClose: () => void }) {
             {m.settings.pauseUnfocused}
           </label>
           <p className={styles.hint}>{m.settings.pauseUnfocusedHint}</p>
+        </section>
+
+        <section className={styles.row}>
+          <h3>{m.settings.remote}</h3>
+          <label className={styles.check}>
+            <input type="checkbox" checked={autoFetch} onChange={(e) => setAutoFetch(e.target.checked)} />
+            {m.settings.autoFetch}
+          </label>
+          <p className={styles.hint}>{m.settings.autoFetchHint}</p>
         </section>
 
         <UpdatesSection />

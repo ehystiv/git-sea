@@ -49,6 +49,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::open_url,
         commands::system_locale,
         commands::set_language,
+        commands::set_auto_fetch,
         commands::take_launch_paths,
         commands::shell_command_status,
         commands::install_shell_command

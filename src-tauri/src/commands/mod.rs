@@ -43,7 +43,10 @@ pub async fn open_repo(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
     path: String,
+    auto_fetch: bool,
 ) -> Result<RepoInfo, AppError> {
+    // Passed with every open, so a repository opened at launch already follows the setting.
+    crate::git::fetch::set_automatic(auto_fetch);
     let session_id = state.next_session_id();
     let id = session_id.clone();
     let (info, handle) =
@@ -714,6 +717,13 @@ pub fn open_url(url: String) -> Result<(), AppError> {
 #[specta::specta]
 pub fn system_locale() -> Option<String> {
     crate::i18n::system_locale()
+}
+
+/// Turns the automatic background fetches on or off. A fetch asked for with `fetch_now` still runs.
+#[tauri::command]
+#[specta::specta]
+pub fn set_auto_fetch(enabled: bool) {
+    crate::git::fetch::set_automatic(enabled);
 }
 
 /// Sets the language of the native menu and of the messages the backend sends.

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { commands, type RepoInfo } from "../lib/bindings";
+import { autoFetchEnabled } from "../lib/autoFetch";
 import * as logic from "./tabsLogic";
 
 interface TabsStore extends logic.TabsData {
@@ -49,7 +50,7 @@ export const useTabs = create<TabsStore>()(
         const opened = await Promise.all(
           paths.map((path) =>
             commands
-              .openRepo(path)
+              .openRepo(path, autoFetchEnabled())
               .then((result) => (result.status === "ok" ? result.data : null))
               .catch(() => null),
           ),

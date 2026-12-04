@@ -5,7 +5,7 @@ import { invoke as __TAURI_INVOKE, Channel } from "@tauri-apps/api/core";
 /** Commands */
 export const commands = {
 	/**  Opens a repository read-only, registers a session for it and returns a summary. */
-	openRepo: (path: string) => typedError<RepoInfo, AppError>(__TAURI_INVOKE("open_repo", { path })),
+	openRepo: (path: string, autoFetch: boolean) => typedError<RepoInfo, AppError>(__TAURI_INVOKE("open_repo", { path, autoFetch })),
 	/**  Drops the session of a repository and stops any load still running on it. */
 	closeRepo: (sessionId: string) => __TAURI_INVOKE<void>("close_repo", { sessionId }),
 	/**
@@ -105,6 +105,8 @@ export const commands = {
 	systemLocale: () => __TAURI_INVOKE<string | null>("system_locale"),
 	/**  Sets the language of the native menu and of the messages the backend sends. */
 	setLanguage: (language: Language) => typedError<null, AppError>(__TAURI_INVOKE("set_language", { language })),
+	/**  Turns the automatic background fetches on or off. A fetch asked for with `fetch_now` still runs. */
+	setAutoFetch: (enabled: boolean) => __TAURI_INVOKE<void>("set_auto_fetch", { enabled }),
 	/**
 	 *  Repositories asked for from a terminal or the system, waiting to be opened; each is returned
 	 *  once. Called at start and on every `open-paths` event.
