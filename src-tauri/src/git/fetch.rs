@@ -175,6 +175,19 @@ pub fn fetch(dir: &Path) -> Result<(), String> {
 
 /// The `git` to run. On macOS `/usr/bin/git` is only a stub until the developer tools are
 /// installed, and running it then opens an installation dialog: it is used only when they are.
+/// `git --version` of the git the fetch uses, like "git version 2.47.1".
+pub fn git_version() -> Option<String> {
+    let output = crate::process::command(find_git()?)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .output()
+        .ok()?;
+    output
+        .status
+        .success()
+        .then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
 pub(crate) fn find_git() -> Option<PathBuf> {
     crate::process::candidates("git").find(|git| {
         !(cfg!(target_os = "macos") && git == Path::new("/usr/bin/git") && !developer_tools())

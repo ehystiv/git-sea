@@ -719,6 +719,32 @@ pub fn system_locale() -> Option<String> {
     crate::i18n::system_locale()
 }
 
+/// What a bug report needs to know about the system git-sea runs on.
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Diagnostics {
+    pub app_version: String,
+    /// `macos`, `linux` or `windows`.
+    pub os: String,
+    pub arch: String,
+    /// What `git --version` says, or None when git is missing.
+    pub git: Option<String>,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn diagnostics(app: tauri::AppHandle) -> Result<Diagnostics, AppError> {
+    let app_version = app.package_info().version.to_string();
+    tauri::async_runtime::spawn_blocking(move || Diagnostics {
+        app_version,
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+        git: crate::git::fetch::git_version(),
+    })
+    .await
+    .map_err(|err| AppError::Internal(err.to_string()))
+}
+
 /// Turns the automatic background fetches on or off. A fetch asked for with `fetch_now` still runs.
 #[tauri::command]
 #[specta::specta]

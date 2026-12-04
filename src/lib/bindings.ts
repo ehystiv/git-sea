@@ -107,6 +107,7 @@ export const commands = {
 	setLanguage: (language: Language) => typedError<null, AppError>(__TAURI_INVOKE("set_language", { language })),
 	/**  Turns the automatic background fetches on or off. A fetch asked for with `fetch_now` still runs. */
 	setAutoFetch: (enabled: boolean) => __TAURI_INVOKE<void>("set_auto_fetch", { enabled }),
+	diagnostics: () => typedError<Diagnostics, AppError>(__TAURI_INVOKE("diagnostics")),
 	/**
 	 *  Repositories asked for from a terminal or the system, waiting to be opened; each is returned
 	 *  once. Called at start and on every `open-paths` event.
@@ -337,6 +338,16 @@ export type CommitSummary = {
 	 *  are none, which is most commits.
 	 */
 	coAuthors?: string[] | null,
+};
+
+/**  What a bug report needs to know about the system git-sea runs on. */
+export type Diagnostics = {
+	appVersion: string,
+	/**  `macos`, `linux` or `windows`. */
+	os: string,
+	arch: string,
+	/**  What `git --version` says, or None when git is missing. */
+	git: string | null,
 };
 
 export type DiffLine = {

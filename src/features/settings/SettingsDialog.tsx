@@ -10,6 +10,8 @@ import { IS_MAC } from "../../lib/platform";
 import { useTheme } from "../../lib/theme";
 import { THEME_MODES, type ThemeMode } from "../../lib/themeLogic";
 import { useFocusPause } from "../../lib/windowFocus";
+import { copyText } from "../../lib/clipboard";
+import { formatDiagnostics } from "./diagnostics";
 import { useSettings } from "./settingsStore";
 import styles from "./SettingsDialog.module.css";
 
@@ -91,6 +93,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
         <ShellCommandSection />
 
         <CacheSection />
+
+        <DiagnosticsSection />
       </div>
     </div>
   );
@@ -244,5 +248,38 @@ function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** Copies what a bug report needs: version, system, git and the settings. */
+function DiagnosticsSection() {
+  const m = useT();
+  const [copied, setCopied] = useState<boolean | null>(null);
+
+  async function copy() {
+    const result = await commands.diagnostics().catch(() => null);
+    if (result?.status !== "ok") {
+      setCopied(false);
+      return;
+    }
+    const settings = {
+      language: useLanguage.getState().choice,
+      theme: useTheme.getState().mode,
+      autoFetch: useAutoFetch.getState().autoFetch,
+      autoCheck: useUpdates.getState().autoCheck,
+    };
+    setCopied(await copyText(formatDiagnostics(result.data, settings, navigator.userAgent)));
+  }
+
+  return (
+    <section className={styles.row}>
+      <h3>{m.settings.diagnostics}</h3>
+      <div className={styles.cache}>
+        <span>{copied === null ? m.settings.diagnosticsHint : copied ? m.settings.diagnosticsCopied : m.settings.diagnosticsFailed}</span>
+        <button type="button" className={styles.button} onClick={() => void copy()}>
+          {m.settings.diagnosticsCopy}
+        </button>
+      </div>
+    </section>
   );
 }
