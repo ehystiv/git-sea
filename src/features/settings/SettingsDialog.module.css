@@ -12,6 +12,8 @@
 
   .dialog {
     width: min(460px, calc(100vw - 32px));
+    max-height: calc(86vh - 16px);
+    overflow-y: auto;
     padding: var(--space-4) var(--space-6) var(--space-6);
     border-radius: var(--r-lg);
     background: var(--surface);
@@ -38,6 +40,10 @@
   .status { color: var(--text-3); }
   .check { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: 12px; color: var(--text-2); }
   .check input { accent-color: var(--accent); }
+  .field { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: 12px; color: var(--text-2); }
+  .field input { height: 28px; padding: 0 var(--space-2); border-radius: var(--r-sm); border: 0.5px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; }
+  .field input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .field input[aria-invalid="true"] { border-color: var(--danger); }
   .hint { margin-top: var(--space-2); font-size: 12px; color: var(--text-3); line-height: 1.5; }
 
   .seg { display: flex; gap: 2px; padding: 2px; border-radius: var(--r-md); background: var(--subtle); }

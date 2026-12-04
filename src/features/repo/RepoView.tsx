@@ -13,6 +13,7 @@ import { copyText } from "../../lib/clipboard";
 import { ComparePanel } from "../details/ComparePanel";
 import { commitDetailsQuery } from "../details/useCommitDetails";
 import { DetailsPanel } from "../details/DetailsPanel";
+import { useTrackers } from "../details/trackersStore";
 import { FilesPanel } from "../files/FilesPanel";
 import { useWorktreeStatus } from "../details/useWorktree";
 import { WorktreePanel } from "../details/WorktreePanel";
@@ -328,6 +329,8 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
   const openMenu = useCallback((commit: CommitSummary, x: number, y: number) => setMenu({ commit, x, y }), []);
   const closeMenu = useCallback(() => setMenu(null), []);
   const web = useRepoWeb(repo.sessionId).data ?? null;
+  const tracker = useTrackers((s) => s.all[repoKey] ?? null);
+  const messageLinks = useMemo(() => ({ web, tracker }), [web, tracker]);
   const copyMessage = useCallback(
     async (commit: CommitSummary) => {
       // The summary is only the first line; the body comes with the details (often already cached).
@@ -1156,6 +1159,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
                 onSelectCommit={selectById}
                 onFileHistory={showFileHistory}
                 onBrowseFiles={openFiles}
+                links={messageLinks}
               />
             )}
           </div>

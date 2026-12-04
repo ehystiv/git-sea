@@ -9,6 +9,10 @@ import { IS_MAC } from "../../lib/platform";
 import { useTheme } from "../../lib/theme";
 import { THEME_MODES, type ThemeMode } from "../../lib/themeLogic";
 import { useFocusPause } from "../../lib/windowFocus";
+import { useTabs } from "../../app/tabsStore";
+import { normalizePath } from "../../app/tabsLogic";
+import { isHttps, parseProjects, trackerUrl } from "../details/messageLinks";
+import { useTrackers } from "../details/trackersStore";
 import { useSettings } from "./settingsStore";
 import styles from "./SettingsDialog.module.css";
 
@@ -74,6 +78,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
           <p className={styles.hint}>{m.settings.pauseUnfocusedHint}</p>
         </section>
 
+        <TrackerSection />
+
         <UpdatesSection />
 
         <ShellCommandSection />
@@ -81,6 +87,66 @@ function Dialog({ onClose }: { onClose: () => void }) {
         <CacheSection />
       </div>
     </div>
+  );
+}
+
+/** Where tracker keys like ABC-123 lead, for the repository of the active tab. */
+function TrackerSection() {
+  const m = useT();
+  const repo = useTabs((s) => s.tabs.find((tab) => tab.id === s.activeId)?.repo ?? null);
+  const key = repo ? normalizePath(repo.path) : null;
+  const saved = useTrackers((s) => (key ? s.all[key] : undefined));
+  const setTracker = useTrackers((s) => s.set);
+  const [url, setUrl] = useState(saved?.url ?? "");
+  // Kept as typed, so separators do not vanish while writing.
+  const [projects, setProjects] = useState(saved?.projects.join(", ") ?? "");
+
+  if (!repo || !key) {
+    return (
+      <section className={styles.row}>
+        <h3>{m.settings.tracker}</h3>
+        <p className={styles.hint}>{m.settings.trackerNoRepo}</p>
+      </section>
+    );
+  }
+  function save(nextUrl: string, nextProjects: string) {
+    if (key) setTracker(key, { url: nextUrl.trim(), projects: parseProjects(nextProjects) });
+  }
+  const invalid = url.trim() !== "" && !isHttps(trackerUrl({ url, projects: [] }, "X-1"));
+
+  return (
+    <section className={styles.row}>
+      <h3>{m.settings.tracker}</h3>
+      <p className={styles.hint}>{m.settings.trackerRepo(repo.name)}</p>
+      <label className={styles.field}>
+        <span>{m.settings.trackerUrl}</span>
+        <input
+          type="url"
+          spellCheck={false}
+          value={url}
+          placeholder={m.settings.trackerUrlPlaceholder}
+          aria-invalid={invalid}
+          onChange={(e) => {
+            setUrl(e.target.value);
+            save(e.target.value, projects);
+          }}
+        />
+      </label>
+      <label className={styles.field}>
+        <span>{m.settings.trackerProjects}</span>
+        <input
+          type="text"
+          spellCheck={false}
+          value={projects}
+          placeholder={m.settings.trackerProjectsPlaceholder}
+          onChange={(e) => {
+            setProjects(e.target.value);
+            save(url, e.target.value);
+          }}
+        />
+      </label>
+      <p className={styles.hint}>{invalid ? m.settings.trackerNotHttps : m.settings.trackerHint}</p>
+    </section>
   );
 }
 

@@ -92,6 +92,10 @@ export const commands = {
 	name: string,
 	/**  A commit's page is this followed by the full commit id. */
 	commitUrl: string,
+	/**  An issue's page is this followed by its number (`#123` in a message). */
+	issueUrl: string | null,
+	/**  A merge request's page is this followed by its number (`!45` in a message, GitLab only). */
+	mergeRequestUrl: string | null,
 } | null, AppError>(__TAURI_INVOKE("repo_web", { sessionId })),
 	/**
 	 *  Asks where to save an export (an image or a video, sent as base64) and writes it there.
@@ -567,6 +571,10 @@ export type RepoWeb = {
 	name: string,
 	/**  A commit's page is this followed by the full commit id. */
 	commitUrl: string,
+	/**  An issue's page is this followed by its number (`#123` in a message). */
+	issueUrl: string | null,
+	/**  A merge request's page is this followed by its number (`!45` in a message, GitLab only). */
+	mergeRequestUrl: string | null,
 };
 
 export type SearchField = 

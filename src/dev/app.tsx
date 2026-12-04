@@ -176,7 +176,7 @@ let shellInstalled = false;
         };
       }
       case "repo_web":
-        return { name: "GitHub", commitUrl: "https://github.com/example/repo/commit/" };
+        return { name: "GitHub", commitUrl: "https://github.com/example/repo/commit/", issueUrl: "https://github.com/example/repo/issues/", mergeRequestUrl: null };
       case "list_upstreams":
         // Every local branch tracks the remote branch of the same name, when there is one.
         return dump.refs

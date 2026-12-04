@@ -13,6 +13,7 @@ import type { GraphIndex } from "../graph/GraphIndex";
 import { BlameView } from "./BlameView";
 import { DiffView, type DiffMode } from "./DiffView";
 import { FileList } from "./FileList";
+import { linkify, type LinkRules } from "./messageLinks";
 import { useBlame, useCommitDetails, useFileDiff } from "./useCommitDetails";
 import type { UseQueryResult } from "@tanstack/react-query";
 import styles from "./DetailsPanel.module.css";
@@ -30,12 +31,16 @@ interface DetailsPanelProps {
   onFileHistory?: (path: string) => void;
   /** Opens the commit's files, at this one when given. */
   onBrowseFiles?: (path: string | null) => void;
+  /** Where `#123`, `!45` and `ABC-123` in the message lead. */
+  links?: LinkRules;
 }
 
 /** Branches shown before "and N more". */
 const BRANCHES_SHOWN = 6;
 
-export function DetailsPanel({ sessionId, commit, index, version, pulls = null, onSelectCommit, onFileHistory, onBrowseFiles }: DetailsPanelProps) {
+const NO_LINKS: LinkRules = { web: null, tracker: null };
+
+export function DetailsPanel({ sessionId, commit, index, version, pulls = null, onSelectCommit, onFileHistory, onBrowseFiles, links = NO_LINKS }: DetailsPanelProps) {
   // Holding j or k moves through commits fast; only ask the backend once it settles.
   const commitId = useDebouncedValue(commit?.id ?? null, 80);
   const m = useT();
@@ -83,8 +88,14 @@ export function DetailsPanel({ sessionId, commit, index, version, pulls = null, 
     <aside className={styles.panel} aria-label={m.details.label}>
       <header className={styles.head}>
         <div className={styles.kind}>{isMerge ? m.details.mergeCommit : commit.parents.length === 0 ? m.details.firstCommit : m.details.commit}</div>
-        <h2 className={`${styles.title} selectable`}>{commit.summary}</h2>
-        {data?.body && <pre className={`${styles.body} selectable`}>{data.body}</pre>}
+        <h2 className={`${styles.title} selectable`}>
+          <MessageText text={commit.summary} links={links} />
+        </h2>
+        {data?.body && (
+          <pre className={`${styles.body} selectable`}>
+            <MessageText text={data.body} links={links} />
+          </pre>
+        )}
 
         <div className={styles.author}>
           <span className={styles.avatar}>{commit.author.slice(0, 1).toUpperCase()}</span>
@@ -243,6 +254,35 @@ export function DetailsPanel({ sessionId, commit, index, version, pulls = null, 
         }
       />
     </aside>
+  );
+}
+
+/** A commit message with its issue references, tracker keys and addresses as links. */
+function MessageText({ text, links }: { text: string; links: LinkRules }) {
+  const m = useT();
+  const segments = useMemo(() => linkify(text, links), [text, links]);
+  return (
+    <>
+      {segments.map((segment, n) =>
+        segment.url === undefined ? (
+          segment.text
+        ) : (
+          <a
+            key={n}
+            className={styles.messageLink}
+            href={segment.url}
+            title={m.details.openLink(segment.url)}
+            onClick={(event) => {
+              // The webview must not navigate away; the system browser opens the page.
+              event.preventDefault();
+              openUrl(segment.url);
+            }}
+          >
+            {segment.text}
+          </a>
+        ),
+      )}
+    </>
   );
 }
 
