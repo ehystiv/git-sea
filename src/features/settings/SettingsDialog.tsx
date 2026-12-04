@@ -9,6 +9,7 @@ import { IS_MAC } from "../../lib/platform";
 import { useTheme } from "../../lib/theme";
 import { THEME_MODES, type ThemeMode } from "../../lib/themeLogic";
 import { useFocusPause } from "../../lib/windowFocus";
+import { useOnboarding } from "../onboarding/onboardingStore";
 import { useSettings } from "./settingsStore";
 import styles from "./SettingsDialog.module.css";
 
@@ -92,6 +93,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
         <ShellCommandSection />
 
         <CacheSection />
+
+        <TourSection onShow={onClose} />
       </div>
     </div>
   );
@@ -210,6 +213,30 @@ function CacheSection() {
         </button>
       </div>
       <p className={styles.hint}>{m.settings.cacheHint}</p>
+    </section>
+  );
+}
+
+/** Opens the welcome tour of the first launch again, in place of the settings. */
+function TourSection({ onShow }: { onShow: () => void }) {
+  const m = useT();
+  const start = useOnboarding((s) => s.start);
+  return (
+    <section className={styles.row}>
+      <h3>{m.onboarding.settingsSection}</h3>
+      <div className={styles.cache}>
+        <span>{m.onboarding.settingsHint}</span>
+        <button
+          type="button"
+          className={styles.button}
+          onClick={() => {
+            onShow();
+            start();
+          }}
+        >
+          {m.onboarding.show}
+        </button>
+      </div>
     </section>
   );
 }
