@@ -2,21 +2,32 @@ import { describe, expect, it } from "vitest";
 import { formatAgo, formatRelative } from "../format";
 import { en } from "./en";
 import { it as itMessages } from "./it";
+import { LANGUAGES } from "./languages";
+import { compare, textPaths } from "./translation";
 
-/** Every key of `a`, as dotted paths, with "fn" or "text" for what the value is. */
-function shape(a: object, prefix = ""): string[] {
-  return Object.entries(a).flatMap(([key, value]) =>
-    typeof value === "object" && value !== null ? shape(value, `${prefix}${key}.`) : [`${prefix}${key}:${typeof value === "function" ? "fn" : "text"}`],
-  );
-}
+/** Languages the maintainers keep complete: every text must be translated. */
+const COMPLETE = ["en", "it"];
 
 describe("messages", () => {
   it("has the same texts in Italian as in English", () => {
-    expect(shape(itMessages).sort()).toEqual(shape(en).sort());
+    expect(textPaths(itMessages).sort()).toEqual(textPaths(en).sort());
   });
 
+  for (const language of LANGUAGES) {
+    it(`${language.code}: has no text that English lacks, nor of another kind`, () => {
+      expect(compare(language.messages).extra).toEqual([]);
+    });
+  }
+
+  for (const code of COMPLETE) {
+    it(`${code}: translates every text`, () => {
+      const language = LANGUAGES.find((l) => l.code === code);
+      expect(language && compare(language.messages).missing).toEqual([]);
+    });
+  }
+
   it("leaves no text empty except where meant", () => {
-    const empty = shape(en).filter((key) => key.endsWith(":text")).filter((key) => {
+    const empty = textPaths(en).filter((key) => key.endsWith(":text")).filter((key) => {
       const value = key.slice(0, -":text".length).split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], en);
       return value === "";
     });

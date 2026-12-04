@@ -4,7 +4,7 @@ import { commands } from "../../lib/bindings";
 import { formatBytes } from "../../lib/format";
 import { useAppVersion } from "../updates/UpdateDialog";
 import { useUpdates } from "../updates/updatesStore";
-import { LANGUAGE_CHOICES, useLanguage, useSystemLanguage, useT, type LanguageChoice } from "../../lib/i18n";
+import { LANGUAGE_CHOICES, languageName, parseChoice, useLanguage, useSystemLanguage, useT, type LanguageChoice } from "../../lib/i18n";
 import { useAutoFetch } from "../../lib/autoFetch";
 import { IS_MAC } from "../../lib/platform";
 import { useTheme } from "../../lib/theme";
@@ -14,6 +14,9 @@ import { copyText } from "../../lib/clipboard";
 import { formatDiagnostics } from "./diagnostics";
 import { useSettings } from "./settingsStore";
 import styles from "./SettingsDialog.module.css";
+
+/** Past this many choices the language picker is a menu: one row of buttons would not fit. */
+const MAX_SEGMENTS = 4;
 
 /** App settings: language and theme. Opened from the title bar, the native menu (⌘,) and the palette. */
 export function SettingsDialog() {
@@ -46,7 +49,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [onClose]);
 
-  const languageLabel = (c: LanguageChoice) => (c === "system" ? m.language.system(m.language[system]) : m.language[c]);
+  const languageLabel = (c: LanguageChoice) => (c === "system" ? m.language.system(languageName(system)) : languageName(c));
   const themeLabel: Record<ThemeMode, string> = { system: m.settings.themeSystem, light: m.settings.themeLight, dark: m.settings.themeDark };
 
   return (
@@ -61,7 +64,17 @@ function Dialog({ onClose }: { onClose: () => void }) {
 
         <section className={styles.row}>
           <h3 id="settings-language">{m.settings.language}</h3>
-          <Segmented labelledBy="settings-language" options={LANGUAGE_CHOICES} value={choice} label={languageLabel} onChange={setChoice} autoFocus />
+          {LANGUAGE_CHOICES.length <= MAX_SEGMENTS ? (
+            <Segmented labelledBy="settings-language" options={LANGUAGE_CHOICES} value={choice} label={languageLabel} onChange={setChoice} autoFocus />
+          ) : (
+            <select className={styles.select} aria-labelledby="settings-language" value={choice} onChange={(e) => setChoice(parseChoice(e.target.value))} autoFocus>
+              {LANGUAGE_CHOICES.map((c) => (
+                <option key={c} value={c}>
+                  {languageLabel(c)}
+                </option>
+              ))}
+            </select>
+          )}
           <p className={styles.hint}>{m.settings.languageHint}</p>
         </section>
 

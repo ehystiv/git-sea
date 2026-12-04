@@ -123,6 +123,10 @@ These pages are for development only and are not part of the app build:
 
 `public/dev-data/` is ignored by git.
 
+## Translations
+
+git-sea is in English and Italian. To translate it into your language, read [TRANSLATING.md](TRANSLATING.md).
+
 ## Roadmap
 
 The planned ideas are in [`PROPOSTE.md`](PROPOSTE.md) (in Italian); new ideas and bug reports are welcome in the [issues](https://github.com/ehystiv/git-sea/issues). [`CHANGELOG.md`](CHANGELOG.md) lists what each release brought.

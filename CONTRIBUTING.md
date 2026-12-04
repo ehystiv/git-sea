@@ -48,7 +48,7 @@ One test file: `pnpm vitest run src/features/graph/flow.test.ts` or `cargo test 
 - **Rust**: errors are typed with `thiserror` (`AppError`), and there is no `unwrap()` outside tests.
 - **TypeScript**: `strict` is on and `any` is not allowed.
 - **Tests**: new logic goes in pure modules with a `.test.ts` next to them. Rust integration tests build fixture repositories from the scripts in `src-tauri/tests/fixtures/`.
-- **Texts**: the UI is in English and Italian. Every visible text goes in `src/lib/i18n/en.ts` and `it.ts`, with the same keys. If you don't speak Italian, add the English text to both and say so in the pull request.
+- **Texts**: the UI is in English and Italian. Every visible text goes in `src/lib/i18n/en.ts` and `it.ts`, with the same keys. If you don't speak Italian, add the English text to both and say so in the pull request. To add a whole language, see [`TRANSLATING.md`](TRANSLATING.md).
 - **Platforms**: use the helpers in `src/lib/platform.ts` for shortcuts (⌘ vs Ctrl) and `src-tauri/src/process.rs` to run programs.
 - **Dependencies**: say in the pull request why a new one is needed.
 
