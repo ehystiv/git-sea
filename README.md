@@ -6,6 +6,15 @@ A read-only Git history viewer for macOS, Linux and Windows, built to make the c
 
 It takes inspiration from GitKraken, with a denser, modern UI (Linear / Raycast style) and an n8n-style node canvas for the graph. It never writes to your repositories, except for an optional background `git fetch` that updates the remote branches.
 
+![The commit graph of git-sea, with feature branches merging into main](docs/screenshot-graph.png)
+
+<details>
+<summary>Statistics view</summary>
+
+![Statistics: commits, authors, activity calendar and hours](docs/screenshot-stats.png)
+
+</details>
+
 ## Features
 
 - **Node-canvas graph**: commits flow left to right (oldest to HEAD) on a dotted canvas with pan, zoom, pinch and "fit". Nodes show a commit-type icon (Conventional Commits), label, hash and ref badges; edges are colored per lane.
