@@ -2,17 +2,19 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { commands } from "../bindings";
-import { en, type Messages } from "./en";
-import { it } from "./it";
-import { INTL_LOCALE, languageOf, parseChoice, resolveLanguage, type Language, type LanguageChoice } from "./language";
+import type { Messages } from "./en";
+import { backendLanguageOf, intlLocaleOf, languageOf, parseChoice, resolveLanguage, type Language, type LanguageChoice } from "./language";
+import { LANGUAGES } from "./languages";
+import { withFallback } from "./translation";
 
 export type { Messages };
-export { LANGUAGE_CHOICES, type Language, type LanguageChoice } from "./language";
+export { LANGUAGE_CHOICES, languageName, parseChoice, type Language, type LanguageChoice } from "./language";
 
 /** Fired on `window` after the language changed, for canvases that draw text. */
 export const LANGUAGE_CHANGED = "git-sea:language-changed";
 
-const MESSAGES: Record<Language, Messages> = { en, it };
+/** Every language's texts, with English for those a translation leaves out. */
+const MESSAGES = Object.fromEntries(LANGUAGES.map((l) => [l.code, withFallback(l.messages)])) as Record<Language, Messages>;
 
 interface LanguageStore {
   choice: LanguageChoice;
@@ -62,14 +64,14 @@ export function useSystemLanguage(): Language {
 
 /** The locale `Intl` formatters use for the current language. */
 export function intlLocale(): string {
-  return INTL_LOCALE[currentLanguage()];
+  return intlLocaleOf(currentLanguage());
 }
 
 function apply(language: Language): void {
   document.documentElement.lang = language;
   window.dispatchEvent(new Event(LANGUAGE_CHANGED));
   // The native menu and the backend's messages follow the UI. Outside Tauri there is no backend.
-  if ("__TAURI_INTERNALS__" in window) void commands.setLanguage(language).catch(() => undefined);
+  if ("__TAURI_INTERNALS__" in window) void commands.setLanguage(backendLanguageOf(language)).catch(() => undefined);
 }
 
 /** Sets the document language, keeps the backend in step, and asks the backend for the system locale. Call once, before the first render. */
