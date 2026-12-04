@@ -95,11 +95,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Same package list and version as ci.yml, so both workflows share one cache.
       - name: Install Linux system dependencies
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+        uses: awalsh128/cache-apt-pkgs-action@v2.0.2
+        with:
+          packages: libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          version: tauri-1
 
       - uses: pnpm/action-setup@v4
         with:
