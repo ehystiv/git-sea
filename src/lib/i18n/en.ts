@@ -99,6 +99,15 @@ export const en = {
     cacheUsage: (files: number, size: string) => (files === 0 ? "Empty." : `${files === 1 ? "1 repository" : `${files} repositories`}, ${size}.`),
     cacheHint: "Large histories are kept laid out on disk, so they reopen at once. Files of repositories that no longer exist are removed at launch.",
     clearCache: "Clear",
+    tracker: "Issue tracker",
+    trackerRepo: (name: string) => `Keys like ABC-123 in the commit messages of ${name} open this address.`,
+    trackerNoRepo: "Open a repository to set where its keys like ABC-123 lead.",
+    trackerUrl: "Address",
+    trackerUrlPlaceholder: "https://example.atlassian.net/browse/{key}",
+    trackerProjects: "Projects",
+    trackerProjectsPlaceholder: "All (or ABC, OPS)",
+    trackerHint: "{key} stands for the key; without it the key goes at the end. Only https addresses. #123 links to the hosting service by itself.",
+    trackerNotHttps: "The address must start with https://.",
     cleared: "Cleared",
     shellCommand: "Terminal command",
     shellInstalled: (path: string) => `Installed in ${path}.`,
@@ -434,6 +443,7 @@ export const en = {
   },
 
   details: {
+    openLink: (url: string) => `Open ${url}`,
     selectCommit: "Select a commit to see its details.",
     label: "Commit details",
     mergeCommit: "Merge commit",

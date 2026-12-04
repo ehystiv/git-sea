@@ -96,6 +96,15 @@ export const it: Messages = {
     cacheUsage: (files, size) => (files === 0 ? "Vuota." : `${files === 1 ? "1 repository" : `${files} repository`}, ${size}.`),
     cacheHint: "Le storie grandi restano salvate su disco già disposte, così si riaprono subito. I file dei repository che non esistono più vengono tolti all'avvio.",
     clearCache: "Svuota",
+    tracker: "Issue tracker",
+    trackerRepo: (name: string) => `Le chiavi come ABC-123 nei messaggi di commit di ${name} aprono questo indirizzo.`,
+    trackerNoRepo: "Apri un repository per scegliere dove portano le sue chiavi come ABC-123.",
+    trackerUrl: "Indirizzo",
+    trackerUrlPlaceholder: "https://example.atlassian.net/browse/{key}",
+    trackerProjects: "Progetti",
+    trackerProjectsPlaceholder: "Tutti (o ABC, OPS)",
+    trackerHint: "{key} sta per la chiave; senza, la chiave va in fondo. Solo indirizzi https. #123 porta da solo al servizio che ospita il repo.",
+    trackerNotHttps: "L'indirizzo deve iniziare con https://.",
     cleared: "Svuotata",
     shellCommand: "Comando da terminale",
     shellInstalled: (path) => `Installato in ${path}.`,
@@ -431,6 +440,7 @@ export const it: Messages = {
   },
 
   details: {
+    openLink: (url: string) => `Apri ${url}`,
     selectCommit: "Seleziona un commit per vedere i dettagli.",
     label: "Dettagli commit",
     mergeCommit: "Merge commit",

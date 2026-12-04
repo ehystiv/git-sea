@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "../styles/tokens.css";
 import "../styles/global.css";
 import { DetailsPanel } from "../features/details/DetailsPanel";
+import type { LinkRules } from "../features/details/messageLinks";
 import { fakeIndex } from "../features/graph/testData";
 import type { CommitDetails, CommitSummary, FileDiff } from "../lib/bindings";
 
@@ -28,6 +29,12 @@ const dump = (await (await fetch("/dev-data/commit.json")).json()) as Dump;
   },
 };
 
+// Sample targets, so `#123`, `!45` and `ABC-123` in the dumped message show as links.
+const links: LinkRules = {
+  web: { name: "GitLab", commitUrl: "https://gitlab.com/g/r/-/commit/", issueUrl: "https://gitlab.com/g/r/-/issues/", mergeRequestUrl: "https://gitlab.com/g/r/-/merge_requests/" },
+  tracker: { url: "https://example.atlassian.net/browse/{key}", projects: [] },
+};
+
 const index = fakeIndex(
   dump.commit.parents.map((id) => ({ id, summary: "feat(graph): add view math" })).concat([{ id: dump.commit.id, summary: dump.commit.summary }]),
 );
@@ -36,7 +43,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={new QueryClient()}>
       <div style={{ width: Number(new URLSearchParams(location.search).get("w") ?? 460), height: "100%", borderRight: "1px solid var(--border)" }}>
-        <DetailsPanel sessionId="s1" commit={dump.commit} index={index} version={0} onSelectCommit={() => undefined} />
+        <DetailsPanel sessionId="s1" commit={dump.commit} index={index} version={0} onSelectCommit={() => undefined} links={links} />
       </div>
     </QueryClientProvider>
   </StrictMode>,

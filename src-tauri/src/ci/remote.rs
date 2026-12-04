@@ -52,23 +52,46 @@ impl RemoteRepo {
     /// The hosting service's name and the address of a commit's page without the commit id, for
     /// the services whose URL scheme is known.
     pub fn commit_page(&self) -> Option<RepoWeb> {
-        let (name, prefix) = if self.is_github() {
-            ("GitHub", format!("{}/commit/", self.web()))
+        let web = self.web();
+        let page =
+            |name: &str, commit: String, issue: Option<String>, merge: Option<String>| RepoWeb {
+                name: name.to_owned(),
+                commit_url: commit,
+                issue_url: issue,
+                merge_request_url: merge,
+            };
+        Some(if self.is_github() {
+            // GitHub redirects `/issues/N` to the pull request when N is one.
+            page(
+                "GitHub",
+                format!("{web}/commit/"),
+                Some(format!("{web}/issues/")),
+                None,
+            )
         } else if self.is_gitlab() {
-            ("GitLab", format!("{}/-/commit/", self.web()))
+            page(
+                "GitLab",
+                format!("{web}/-/commit/"),
+                Some(format!("{web}/-/issues/")),
+                Some(format!("{web}/-/merge_requests/")),
+            )
         } else if self.is_bitbucket() {
-            ("Bitbucket", format!("{}/commits/", self.web()))
+            page(
+                "Bitbucket",
+                format!("{web}/commits/"),
+                Some(format!("{web}/issues/")),
+                None,
+            )
         } else if let Some((org, project, repo)) = self.azure() {
-            (
+            // Azure Boards work items are written `AB#123`, not `#123`: no issue links.
+            page(
                 "Azure DevOps",
                 format!("https://dev.azure.com/{org}/{project}/_git/{repo}/commit/"),
+                None,
+                None,
             )
         } else {
             return None;
-        };
-        Some(RepoWeb {
-            name: name.to_owned(),
-            commit_url: prefix,
         })
     }
 }
@@ -81,6 +104,10 @@ pub struct RepoWeb {
     pub name: String,
     /// A commit's page is this followed by the full commit id.
     pub commit_url: String,
+    /// An issue's page is this followed by its number (`#123` in a message).
+    pub issue_url: Option<String>,
+    /// A merge request's page is this followed by its number (`!45` in a message, GitLab only).
+    pub merge_request_url: Option<String>,
 }
 
 /// Reads `git@host:path.git`, `ssh://user@host:port/path`, `https://user@host/path.git` and the like.
@@ -178,6 +205,30 @@ mod tests {
             "https://dev.azure.com/org/project/_git/repo/commit/"
         );
         assert_eq!(page("git@example.org:a/b.git"), None);
+    }
+
+    #[test]
+    fn builds_issue_and_merge_request_pages() {
+        let page = |url: &str| parse(url).and_then(|r| r.commit_page()).unwrap();
+        let github = page("git@github.com:owner/repo.git");
+        assert_eq!(
+            github.issue_url.as_deref(),
+            Some("https://github.com/owner/repo/issues/")
+        );
+        assert_eq!(github.merge_request_url, None);
+        let gitlab = page("https://gitlab.com/group/sub/repo.git");
+        assert_eq!(
+            gitlab.issue_url.as_deref(),
+            Some("https://gitlab.com/group/sub/repo/-/issues/")
+        );
+        assert_eq!(
+            gitlab.merge_request_url.as_deref(),
+            Some("https://gitlab.com/group/sub/repo/-/merge_requests/")
+        );
+        assert_eq!(
+            page("git@ssh.dev.azure.com:v3/org/project/repo").issue_url,
+            None
+        );
     }
 
     #[test]
