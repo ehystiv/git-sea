@@ -4,6 +4,8 @@ import { listen } from "@tauri-apps/api/event";
 import { CommandPalette } from "../features/palette/CommandPalette";
 import { usePalette, usePaletteSource, type PaletteSource } from "../features/palette/paletteStore";
 import { OpenRepoPanel } from "../features/repo/OpenRepoPanel";
+import { Onboarding } from "../features/onboarding/Onboarding";
+import { useOnboarding } from "../features/onboarding/onboardingStore";
 import { RepoView } from "../features/repo/RepoView";
 import { useOpenRepo } from "../features/repo/useOpenRepo";
 import { useRepoDrop } from "../features/repo/useRepoDrop";
@@ -116,6 +118,7 @@ export function App() {
   // The native menu (⌘O, ⌘W) tells us what was chosen; the handlers are read through a ref so
   // the listener is set up once.
   const openSettings = useSettings((s) => s.setOpen);
+  const startTour = useOnboarding((s) => s.start);
   const menuHandlers = useRef({ browse, closeActive });
   useEffect(() => {
     menuHandlers.current = { browse, closeActive };
@@ -212,10 +215,11 @@ export function App() {
           run: () => setLanguage(choice),
         })),
         { id: "app:settings", group: m.palette.groups.settings, title: m.app.settings, shortcut: modShortcut(","), keywords: "settings impostazioni preferenze preferences", run: () => openSettings(true) },
+        { id: "app:welcome-tour", group: m.palette.groups.settings, title: m.onboarding.paletteTitle, keywords: "welcome tour onboarding benvenuto guida guide help aiuto introduzione", run: startTour },
         ...(IS_MAC ? [{ id: "app:shell-command", group: m.palette.groups.settings, title: m.app.shellCommand, keywords: "terminale terminal comando command cli shell path installa install", run: () => openSettings(true) }] : []),
       ],
     };
-  }, [m, tabs, activeId, split, recents, themeMode, languageChoice, systemLanguage, browse, browseAlongside, closeActive, activate, openPath, openSplit, closeSplit, swapSplit, setTheme, setLanguage, openSettings]);
+  }, [m, tabs, activeId, split, recents, themeMode, languageChoice, systemLanguage, browse, browseAlongside, closeActive, activate, openPath, openSplit, closeSplit, swapSplit, setTheme, setLanguage, openSettings, startTour]);
   usePaletteSource("app", paletteSource);
   const openPalette = usePalette((s) => s.setOpen);
 
@@ -281,6 +285,7 @@ export function App() {
       <CommandPalette />
       <SettingsDialog />
       <UpdateDialog />
+      <Onboarding />
 
       {hasTabs && errorText && (
         <div className={styles.banner} role="alert">
