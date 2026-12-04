@@ -16,6 +16,7 @@ use crate::git::commits::{self, LoadEvent, RefFilter};
 use crate::git::diff::{self, CommitDetails, FileDiff};
 use crate::git::fetch::{FetchState, Fetcher};
 use crate::git::mailmap;
+use crate::git::reflog::{self, ReflogEntry};
 use crate::git::repo::{self, RepoInfo};
 use crate::git::search::{self, SearchField, SearchResult};
 use crate::git::stash::{self, StashEntry};
@@ -421,6 +422,21 @@ pub async fn list_stashes(
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
         stash::list_stashes(&session.repo.to_thread_local())
+    })
+    .await
+    .map_err(|err| AppError::Internal(err.to_string()))?
+}
+
+/// Where HEAD has been, newest first, with the commits no ref reaches any more marked as ghosts.
+#[tauri::command]
+#[specta::specta]
+pub async fn head_reflog(
+    state: State<'_, AppState>,
+    session_id: String,
+) -> Result<Vec<ReflogEntry>, AppError> {
+    let session = state.get(&session_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        reflog::head_reflog(&session.repo.to_thread_local())
     })
     .await
     .map_err(|err| AppError::Internal(err.to_string()))?

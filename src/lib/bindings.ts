@@ -40,6 +40,8 @@ export const commands = {
 	fileContent: (sessionId: string, commitId: string, path: string) => typedError<FileContent, AppError>(__TAURI_INVOKE("file_content", { sessionId, commitId, path })),
 	/**  Stashes of the repository, newest first. */
 	listStashes: (sessionId: string) => typedError<StashEntry[], AppError>(__TAURI_INVOKE("list_stashes", { sessionId })),
+	/**  Where HEAD has been, newest first, with the commits no ref reaches any more marked as ghosts. */
+	headReflog: (sessionId: string) => typedError<ReflogEntry[], AppError>(__TAURI_INVOKE("head_reflog", { sessionId })),
 	/**
 	 *  Which files every commit changed (merges left out), for the hotspots of the statistics, with
 	 *  progress on the way; with `lines`, also the lines added and removed in each (much slower). Every ref is read, as in a search; the frontend keeps the commits it has.
@@ -548,6 +550,34 @@ export type RefLabel = {
 	commit: string,
 	name: string,
 	kind: RefKind,
+};
+
+export type ReflogEntry = {
+	/**  `n` in `HEAD@{n}`; 0 is the newest. */
+	index: number,
+	/**
+	 *  What git did, the part of the message before the first colon: "commit", "checkout",
+	 *  "rebase (finish)", "reset", "pull", …
+	 */
+	action: string,
+	/**  The rest of the message, e.g. "moving from main to feature" or "moving to HEAD~2". */
+	message: string,
+	/**  When HEAD moved, seconds since the Unix epoch. */
+	time: number | null,
+	/**  Where HEAD was before this move; `None` for the first entry of the log. */
+	previous: string | null,
+	/**
+	 *  The commit HEAD moved to; `None` when it is no longer in the object database (pruned by
+	 *  `git gc`), and then `id` still names it.
+	 */
+	commit: CommitSummary | null,
+	/**  Full hex id of the commit HEAD moved to. */
+	id: string,
+	/**
+	 *  True when no branch, remote branch, tag or HEAD reaches the commit any more: it is not
+	 *  in the graph, and `git gc` will delete it once the reflog entry expires.
+	 */
+	ghost: boolean,
 };
 
 export type RepoInfo = {

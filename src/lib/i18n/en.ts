@@ -261,6 +261,20 @@ export const en = {
     showOnly: "Show only this",
   },
 
+  reflog: {
+    title: "Reflog",
+    hint: "Where HEAD has been, newest first. Ghosts are commits no branch or tag reaches any more.",
+    loading: "Reading the reflog…",
+    empty: "The reflog is empty.",
+    noGhosts: "No ghost commits.",
+    all: "All",
+    ghostsOnly: "Ghosts only",
+    ghostCount: (n: number) => (n === 1 ? "1 ghost commit" : `${n} ghost commits`),
+    ghost: "Ghost: no branch or tag reaches this commit, and git gc will delete it when the reflog entry expires",
+    pruned: "Deleted by git gc: the commit is no longer in the repository",
+    notLoaded: "Not in the loaded history",
+  },
+
   cleanup: {
     title: "Cleanup",
     hint: "Only listed: git-sea never deletes. Copy a command to run it yourself.",
