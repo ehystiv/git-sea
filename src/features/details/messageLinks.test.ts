@@ -20,6 +20,7 @@ describe("linkify", () => {
       { text: "#12", url: "https://github.com/o/r/issues/12" },
       { text: ")" },
     ]);
+    expect(linkify("#1,#2", github).map((s) => s.text)).toEqual(["#1", ",", "#2"]);
     expect(urls("#1 and #22", github)).toEqual([
       ["#1", "https://github.com/o/r/issues/1"],
       ["#22", "https://github.com/o/r/issues/22"],
