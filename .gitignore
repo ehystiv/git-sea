@@ -25,3 +25,8 @@ dist-ssr
 
 # graph dumps for the profiling page (src/dev/bench.ts)
 public/dev-data
+
+# emitted by `tsc -b` from vite.config.ts; Vite reads the .ts itself
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts

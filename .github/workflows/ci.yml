@@ -1,7 +1,7 @@
 name: CI
 
-# Lints and tests on macOS, Linux and Windows before anything reaches main. Changes to the project
-# site alone have nothing to check.
+# Lints and tests on macOS, Linux and Windows, on every push to main or develop and every PR.
+# Changes to the project site alone have nothing to check.
 #
 # Caches: a pull request can read only the caches saved on its own branch or on main, so CI also runs
 # on main to keep a warm Rust cache there. Only pushes save the Rust cache: pull requests restore the
@@ -37,30 +37,31 @@ jobs:
         platform: [macos-latest, ubuntu-22.04, windows-latest]
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # apt-get on the runners sometimes takes over 15 minutes; the cache restores in seconds.
       - name: Install Linux system dependencies
         if: runner.os == 'Linux'
-        uses: awalsh128/cache-apt-pkgs-action@v2.0.2
+        uses: awalsh128/cache-apt-pkgs-action@bb2fa420ce4bd7a598b0e3bbd1aad278a0af5544 # v2.0.2
         with:
           packages: libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
           version: tauri-1
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
+          toolchain: stable
           components: rustfmt, clippy
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri -> target
           save-if: ${{ github.event_name != 'pull_request' }}
@@ -85,3 +86,25 @@ jobs:
       - name: Rust tests
         working-directory: src-tauri
         run: cargo test
+
+  # Known vulnerabilities in the dependencies. Advisories about unmaintained or unsound crates
+  # only warn; a vulnerability fails the job.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10
+
+      - name: Frontend dependencies
+        run: pnpm audit --prod
+
+      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2
+        with:
+          tool: cargo-audit
+
+      - name: Rust dependencies
+        working-directory: src-tauri
+        run: cargo audit

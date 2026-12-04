@@ -5,10 +5,13 @@ import { formatBytes } from "../../lib/format";
 import { useAppVersion } from "../updates/UpdateDialog";
 import { useUpdates } from "../updates/updatesStore";
 import { LANGUAGE_CHOICES, languageName, parseChoice, useLanguage, useSystemLanguage, useT, type LanguageChoice } from "../../lib/i18n";
+import { useAutoFetch } from "../../lib/autoFetch";
 import { IS_MAC } from "../../lib/platform";
 import { useTheme } from "../../lib/theme";
 import { THEME_MODES, type ThemeMode } from "../../lib/themeLogic";
 import { useFocusPause } from "../../lib/windowFocus";
+import { copyText } from "../../lib/clipboard";
+import { formatDiagnostics } from "./diagnostics";
 import { useTabs } from "../../app/tabsStore";
 import { normalizePath } from "../../app/tabsLogic";
 import { isHttps, parseProjects, trackerUrl } from "../details/messageLinks";
@@ -35,6 +38,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const system = useSystemLanguage();
   const themeMode = useTheme((s) => s.mode);
   const setTheme = useTheme((s) => s.setMode);
+  const autoFetch = useAutoFetch((s) => s.autoFetch);
+  const setAutoFetch = useAutoFetch((s) => s.setAutoFetch);
   const pauseUnfocused = useFocusPause((s) => s.pauseUnfocused);
   const setPauseUnfocused = useFocusPause((s) => s.setPauseUnfocused);
 
@@ -92,6 +97,15 @@ function Dialog({ onClose }: { onClose: () => void }) {
           <p className={styles.hint}>{m.settings.pauseUnfocusedHint}</p>
         </section>
 
+        <section className={styles.row}>
+          <h3>{m.settings.remote}</h3>
+          <label className={styles.check}>
+            <input type="checkbox" checked={autoFetch} onChange={(e) => setAutoFetch(e.target.checked)} />
+            {m.settings.autoFetch}
+          </label>
+          <p className={styles.hint}>{m.settings.autoFetchHint}</p>
+        </section>
+
         <TrackerSection />
 
         <UpdatesSection />
@@ -101,6 +115,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
         <CacheSection />
 
         <TourSection onShow={onClose} />
+
+        <DiagnosticsSection />
       </div>
     </div>
   );
@@ -338,5 +354,38 @@ function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** Copies what a bug report needs: version, system, git and the settings. */
+function DiagnosticsSection() {
+  const m = useT();
+  const [copied, setCopied] = useState<boolean | null>(null);
+
+  async function copy() {
+    const result = await commands.diagnostics().catch(() => null);
+    if (result?.status !== "ok") {
+      setCopied(false);
+      return;
+    }
+    const settings = {
+      language: useLanguage.getState().choice,
+      theme: useTheme.getState().mode,
+      autoFetch: useAutoFetch.getState().autoFetch,
+      autoCheck: useUpdates.getState().autoCheck,
+    };
+    setCopied(await copyText(formatDiagnostics(result.data, settings, navigator.userAgent)));
+  }
+
+  return (
+    <section className={styles.row}>
+      <h3>{m.settings.diagnostics}</h3>
+      <div className={styles.cache}>
+        <span>{copied === null ? m.settings.diagnosticsHint : copied ? m.settings.diagnosticsCopied : m.settings.diagnosticsFailed}</span>
+        <button type="button" className={styles.button} onClick={() => void copy()}>
+          {m.settings.diagnosticsCopy}
+        </button>
+      </div>
+    </section>
   );
 }

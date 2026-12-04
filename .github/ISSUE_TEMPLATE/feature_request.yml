@@ -1,0 +1,18 @@
+name: Idea or feature request
+description: Something git-sea could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to understand or do
+      description: The question about the history you are trying to answer, or the task. This matters more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How git-sea could help
+  - type: markdown
+    attributes:
+      value: "git-sea stays read-only: it shows the history and never changes the repository (commits, rebases, checkouts)."

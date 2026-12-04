@@ -8,6 +8,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
@@ -18,6 +19,19 @@ use specta::Type;
 
 /// Time between two fetches.
 pub const INTERVAL: Duration = Duration::from_secs(180);
+/// Whether fetches start by themselves (at open and every `INTERVAL`). When off, only a fetch
+/// asked for with `Fetcher::fetch_now` runs. Set from the frontend's setting.
+static AUTOMATIC: AtomicBool = AtomicBool::new(true);
+
+/// Turns the automatic fetches on or off for every open and future session.
+pub fn set_automatic(on: bool) {
+    AUTOMATIC.store(on, Ordering::Relaxed);
+}
+
+pub fn is_automatic() -> bool {
+    AUTOMATIC.load(Ordering::Relaxed)
+}
+
 /// A fetch still running after this long is stopped (a network that hangs, a server that stalls).
 const TIMEOUT: Duration = Duration::from_secs(120);
 
@@ -41,8 +55,9 @@ pub struct Fetcher {
 }
 
 impl Fetcher {
-    /// Starts fetching `repo` now and then every `INTERVAL`. `on_change` runs (on the background
-    /// thread) whenever the state changes: a fetch starts or ends.
+    /// Starts fetching `repo` now and then every `INTERVAL`, while automatic fetches are on.
+    /// `on_change` runs (on the background thread) whenever the state changes: a fetch starts or
+    /// ends.
     pub fn start(repo: &gix::Repository, on_change: impl Fn() + Send + 'static) -> Self {
         let state = Arc::new(Mutex::new(FetchState {
             has_remotes: !repo.remote_names().is_empty(),
@@ -55,15 +70,18 @@ impl Fetcher {
             .to_path_buf();
         let shared = Arc::clone(&state);
         thread::spawn(move || {
+            let mut asked = false;
             loop {
-                if lock(&shared).has_remotes {
+                if lock(&shared).has_remotes && (asked || is_automatic()) {
                     run_once(&dir, &shared, &on_change);
                 }
                 match rx.recv_timeout(INTERVAL) {
-                    Ok(()) | Err(RecvTimeoutError::Timeout) => {
+                    Ok(()) => {
                         // Several requests while one was running make a single fetch.
                         while rx.try_recv().is_ok() {}
+                        asked = true;
                     }
+                    Err(RecvTimeoutError::Timeout) => asked = false,
                     Err(RecvTimeoutError::Disconnected) => return,
                 }
             }
@@ -154,6 +172,19 @@ pub fn fetch(dir: &Path) -> Result<(), String> {
         || crate::i18n::tr("git fetch failed", "git fetch non riuscito"),
         |line| line.trim().to_owned(),
     ))
+}
+
+/// `git --version` of the git the fetch uses, like "git version 2.47.1".
+pub fn git_version() -> Option<String> {
+    let output = crate::process::command(find_git()?)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .output()
+        .ok()?;
+    output
+        .status
+        .success()
+        .then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
 }
 
 /// The `git` to run. On macOS `/usr/bin/git` is only a stub until the developer tools are

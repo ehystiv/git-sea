@@ -1,0 +1,28 @@
+# Weekly pull requests for outdated dependencies, grouped so they come as few PRs.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      frontend:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule:
+      interval: weekly
+    groups:
+      rust:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # gix and its sub-crates must move together; update them by hand.
+      - dependency-name: "gix*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
