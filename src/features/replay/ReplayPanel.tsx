@@ -11,6 +11,7 @@ import { encodeGif, recordVideo, videoFormat } from "./exportReplay";
 import { drawReplayFrame, type ReplaySource } from "./renderReplay";
 import { loadReplayIndex } from "./replayIndex";
 import { defaultSpeed, durationFor, formatClock, GIF_MAX_MS, replayLength, SPEEDS, type ReplayPlan, type Speed } from "./replay";
+import { replayKeyAction, targetContext } from "./keys";
 import styles from "./ReplayPanel.module.css";
 
 
@@ -37,13 +38,15 @@ interface ReplayPanelProps {
   onNotice: (text: string) => void;
   /** CSS pixels on the right covered by the details panel. */
   insetRight: number;
+  /** The tab is the one in use: only then do Space and Escape reach the replay. */
+  active: boolean;
 }
 
 /**
  * Plays the history growing commit by commit over the graph, at the zoom and height the graph
  * had, from a start commit to an end commit, and saves it as a GIF or a video.
  */
-export function ReplayPanel({ sessionId, source: initial, compressed, ends, starts, initialEnd, initialStart, title, fileBase, onClose, onNotice, insetRight }: ReplayPanelProps) {
+export function ReplayPanel({ sessionId, source: initial, compressed, ends, starts, initialEnd, initialStart, title, fileBase, onClose, onNotice, insetRight, active }: ReplayPanelProps) {
   const m = useT();
   const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -266,22 +269,22 @@ export function ReplayPanel({ sessionId, source: initial, compressed, ends, star
     playRef.current?.stop();
   }, []);
 
-  // Escape stops an export, or else closes the replay.
+  // Escape stops an export, or else closes the replay; Space plays or pauses. Only in the tab in
+  // use, and not while typing or in another dialog such as the settings.
   useEffect(() => {
+    if (!active) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        if (busy) cancel();
-        else onClose();
-      } else if (event.key === " " && !busy && (event.target as HTMLElement | null)?.tagName !== "BUTTON") {
-        event.preventDefault();
-        setPlaying((on) => !on);
-      }
+      const action = replayKeyAction(event.key, { active, busy: busy !== null, ...targetContext(event.target, overlayRef.current) });
+      if (action === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (action === "cancel") cancel();
+      else if (action === "close") onClose();
+      else setPlaying((on) => !on);
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [busy, cancel, onClose]);
+  }, [active, busy, cancel, onClose]);
 
   return (
     <div ref={overlayRef} className={styles.overlay} role="dialog" aria-label={m.replay.title}>
