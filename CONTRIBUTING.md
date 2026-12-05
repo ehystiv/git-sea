@@ -5,7 +5,7 @@ Thanks for your interest. Bug reports, ideas and pull requests are all welcome.
 ## Before you start
 
 - For a bug, open an [issue](https://github.com/ehystiv/git-sea/issues/new/choose) with the version and your system.
-- For a feature, open an issue first, so we can agree on it before you write code.
+- For a feature, open an issue first, so we can agree on it before you write code. The planned ones are the [issues labelled `enhancement`](https://github.com/ehystiv/git-sea/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement); [`good first issue`](https://github.com/ehystiv/git-sea/labels/good%20first%20issue) marks the smaller ones.
 - git-sea stays read-only: it shows the history and never changes the repository. Features that commit, rebase or check out are out of scope.
 - Security problems go through a [private report](https://github.com/ehystiv/git-sea/security/advisories/new), not an issue.
 

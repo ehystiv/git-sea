@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 git-sea is a Git history viewer for macOS, Linux and Windows built with Tauri 2: a Rust backend (`src-tauri/`, using `gix`) and a React 19 + TypeScript + Vite frontend (`src/`). It never writes to repositories, with one exception: a background `git fetch --all` (`src-tauri/src/git/fetch.rs`) that updates remote refs, and that a setting turns off (`src/lib/autoFetch.ts`).
 
-`PROPOSTE.md` (in Italian) lists the proposed features and improvements still to do, and the discarded ones; done ones are removed from it.
+The proposed features are GitHub issues labelled `enhancement`, in English; discarded ones are closed as not planned, with the reason. Close an issue with the commit or PR that does it (`Closes #N`). There is no backlog file in the repository.
 
 ## Commands
 

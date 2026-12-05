@@ -129,7 +129,7 @@ git-sea is in English and Italian. To translate it into your language, read [TRA
 
 ## Roadmap
 
-The planned ideas are in [`PROPOSTE.md`](PROPOSTE.md) (in Italian); new ideas and bug reports are welcome in the [issues](https://github.com/ehystiv/git-sea/issues). [`CHANGELOG.md`](CHANGELOG.md) lists what each release brought.
+The planned features are the [open issues labelled `enhancement`](https://github.com/ehystiv/git-sea/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement); the ones marked [`good first issue`](https://github.com/ehystiv/git-sea/labels/good%20first%20issue) are a good place to start. New ideas and bug reports are welcome too. [`CHANGELOG.md`](CHANGELOG.md) lists what each release brought.
 
 ## Contributing
 
