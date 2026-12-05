@@ -6,6 +6,9 @@ const [mode, out, scheme, scale, zoomIn, mx, my] = process.argv.slice(2);
   const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: +(scale||1), colorScheme: scheme||'dark' });
   await p.goto('http://localhost:1420/app.html?data=demo');
   await p.waitForTimeout(3000);
+  // The welcome tour opens at the first launch, which every fresh browser is.
+  await p.getByText('Skip').click({ timeout: 2000 }).catch(() => {});
+  await p.waitForTimeout(300);
   const c = await p.$('canvas'); const box = await c.boundingBox();
   await p.mouse.move(box.x+box.width/2, box.y+box.height/2);
   if (mode!=='details') { await p.keyboard.press('Enter'); await p.waitForTimeout(200); }

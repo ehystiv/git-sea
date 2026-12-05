@@ -1089,6 +1089,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
               onClose={() => setReplay(null)}
               onNotice={setNotice}
               insetRight={insetRight}
+              active={active}
             />
           )}
           {notice && (
