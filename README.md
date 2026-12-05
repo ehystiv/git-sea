@@ -2,6 +2,15 @@
 
 # git-sea
 
+<p align="center">
+  <a href="https://github.com/ehystiv/git-sea/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ehystiv/git-sea/ci.yml?branch=main&label=CI" alt="CI"></a>
+  <a href="https://github.com/ehystiv/git-sea/releases/latest"><img src="https://img.shields.io/github/v/release/ehystiv/git-sea" alt="Latest release"></a>
+  <a href="https://github.com/ehystiv/git-sea/releases"><img src="https://img.shields.io/github/downloads/ehystiv/git-sea/total" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey" alt="Platforms: macOS, Linux, Windows">
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="License: MIT OR Apache-2.0"></a>
+  <a href="https://ko-fi.com/ehystiv"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
+</p>
+
 A read-only Git history viewer for macOS, Linux and Windows, built to make the commit graph easy to understand: where branches go, how they merge, and what the commit tree looks like.
 
 It takes inspiration from GitKraken, with a denser, modern UI (Linear / Raycast style) and an n8n-style node canvas for the graph. It never writes to your repositories, except for an optional background `git fetch` that updates the remote branches.
