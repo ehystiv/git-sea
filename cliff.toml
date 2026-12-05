@@ -27,6 +27,10 @@ trim = true
 conventional_commits = true
 filter_unconventional = true
 split_commits = false
+# Pull request #6 was squashed under a chore title that hides its features: rewrite it once.
+commit_preprocessors = [
+  { pattern = '^chore: prepare git-sea for a public launch \(#6\)', replace = "feat(settings): turn the background fetch off and copy diagnostics for a bug report (#6)" },
+]
 commit_parsers = [
   { message = "^feat", group = "<!-- 0 -->Features" },
   { message = "^fix", group = "<!-- 1 -->Fixes" },

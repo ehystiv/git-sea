@@ -2,11 +2,25 @@
 
 Every release of git-sea, generated from the commit messages.
 
-## Unreleased
+## 0.6.0 (2026-12-05)
 
 ### Features
 
-- **settings:** Turn the background fetch off
+- **reflog:** List where HEAD has been, with the ghost commits
+- **i18n:** Accept community translations (#4)
+- **onboarding:** A welcome tour at the first launch (#3)
+- **details:** Link issue references and tracker keys in commit messages (#1)
+- **settings:** Turn the background fetch off and copy diagnostics for a bug report (#6)
+
+### Fixes
+
+- **replay:** Space and Escape only in the tab in use, outside other dialogs (#37)
+
+### Documentation
+
+- **proposte:** The reflog view is done
+- The proposals move to GitHub issues (#35)
+- **site:** Support the project on Ko-fi (#36)
 
 ## 0.5.0 (2026-10-23)
 
