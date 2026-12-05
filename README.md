@@ -135,6 +135,10 @@ The planned features are the [open issues labelled `enhancement`](https://github
 
 Bug reports, ideas and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to build, test and find your way in the code.
 
+## Support
+
+git-sea is free and made in spare time. If it helps you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/ehystiv).
+
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.
