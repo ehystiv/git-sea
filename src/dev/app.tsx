@@ -235,10 +235,10 @@ let shellInstalled = false;
       }
       case "file_content": {
         const path = String(args.path);
-        if (path === "vendor/lib") return { path, kind: "Submodule", size: 0, binary: false, tooLarge: false, lines: [String(args.commitId)] };
-        if (path === "LICENSE") return { path, kind: "Symlink", size: 11, binary: false, tooLarge: false, lines: ["LICENSE-MIT"] };
+        if (path === "vendor/lib") return { path, kind: "Submodule", size: 0, binary: false, tooLarge: false, lfsSize: null, lines: [String(args.commitId)] };
+        if (path === "LICENSE") return { path, kind: "Symlink", size: 11, binary: false, tooLarge: false, lfsSize: null, lines: ["LICENSE-MIT"] };
         const lines = Array.from({ length: 40 }, (_, i) => (i % 8 === 0 ? `// ${path}, part ${i / 8 + 1}` : `export const value${i} = ${i} * 2;`));
-        return { path, kind: path.endsWith(".sh") ? "Executable" : "File", size: lines.join("\n").length, binary: false, tooLarge: false, lines };
+        return { path, kind: path.endsWith(".sh") ? "Executable" : "File", size: lines.join("\n").length, binary: false, tooLarge: false, lfsSize: null, lines };
       }
       case "file_diff":
         return {
@@ -246,6 +246,7 @@ let shellInstalled = false;
           binary: false,
           tooLarge: false,
           truncated: false,
+          lfs: null,
           hunks: [{ oldStart: 1, oldLines: 2, newStart: 1, newLines: 3, lines: [
             { kind: "Context", oldNo: 1, newNo: 1, text: "const a = 1;" },
             { kind: "Del", oldNo: 2, newNo: null, text: "const b = 2;" },

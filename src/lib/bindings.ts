@@ -442,6 +442,8 @@ export type FileContent = {
 	binary: boolean,
 	/**  The file is too big to show. */
 	tooLarge: boolean,
+	/**  For a Git LFS pointer, the size of the content it stands for; the pointer has no lines. */
+	lfsSize: number | null,
 	/**
 	 *  The file's lines, without their line endings; a symlink's single line is its target; a
 	 *  submodule's is the commit it points to.
@@ -456,6 +458,8 @@ export type FileDiff = {
 	tooLarge: boolean,
 	/**  The diff was cut at the line limit. */
 	truncated: boolean,
+	/**  Set when one side is a Git LFS pointer: the diff then has no hunks. */
+	lfs: LfsChange | null,
 	hunks: Hunk[],
 };
 
@@ -483,6 +487,14 @@ export type Hunk = {
 };
 
 export type Language = "en" | "it";
+
+/**  The sizes of the contents that the two sides of a Git LFS file stand for. */
+export type LfsChange = {
+	/**  `None` when the old side is missing or is not an LFS pointer. */
+	oldSize: number | null,
+	/**  `None` when the new side is missing or is not an LFS pointer. */
+	newSize: number | null,
+};
 
 export type LineKind = "Context" | "Add" | "Del";
 

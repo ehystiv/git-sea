@@ -272,6 +272,7 @@ pub fn worktree_diff(
             binary: false,
             too_large: true,
             truncated: false,
+            lfs: None,
             hunks: Vec::new(),
         }),
     }

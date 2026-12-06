@@ -40,6 +40,7 @@ export function ContentView({ content }: { content: FileContent }) {
       </p>
     );
   }
+  if (content.lfsSize !== null) return <p className={styles.note}>{m.files.lfs(formatBytes(content.lfsSize))}</p>;
   if (content.binary) return <p className={styles.note}>{m.files.binary(formatBytes(content.size ?? 0))}</p>;
   if (content.tooLarge) return <p className={styles.note}>{m.files.tooLarge(formatBytes(content.size ?? 0))}</p>;
   if (content.lines.length === 0) return <p className={styles.note}>{m.files.empty}</p>;

@@ -6,6 +6,7 @@ use specta::Type;
 
 use crate::error::AppError;
 use crate::git::diff::{MAX_BLOB_BYTES, git, parse_id};
+use crate::git::lfs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
 pub enum EntryKind {
@@ -35,6 +36,9 @@ pub struct FileContent {
     pub binary: bool,
     /// The file is too big to show.
     pub too_large: bool,
+    /// For a Git LFS pointer, the size of the content it stands for; the pointer has no lines.
+    #[specta(type = Option<f64>)]
+    pub lfs_size: Option<u64>,
     /// The file's lines, without their line endings; a symlink's single line is its target; a
     /// submodule's is the commit it points to.
     pub lines: Vec<String>,
@@ -97,6 +101,7 @@ pub fn file_content(
         size: 0,
         binary: false,
         too_large: false,
+        lfs_size: None,
         lines: Vec::new(),
     };
     if kind == EntryKind::Submodule {
@@ -107,7 +112,9 @@ pub fn file_content(
     let object = repo.find_object(entry.object_id()).map_err(git)?;
     let data = &object.data;
     result.size = data.len() as u64;
-    if data.iter().take(8_000).any(|&b| b == 0) {
+    if let Some(pointer) = lfs::parse_pointer(data) {
+        result.lfs_size = Some(pointer.size);
+    } else if data.iter().take(8_000).any(|&b| b == 0) {
         result.binary = true;
     } else if data.len() > MAX_BLOB_BYTES {
         result.too_large = true;

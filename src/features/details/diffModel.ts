@@ -1,4 +1,15 @@
-import type { DiffLine, Hunk } from "../../lib/bindings";
+import type { DiffLine, Hunk, LfsChange } from "../../lib/bindings";
+import { formatBytes } from "../../lib/format";
+import { t, type Messages } from "../../lib/i18n";
+
+/** What the diff says about a Git LFS file: its size, or both sizes when it changed. */
+export function lfsNote(lfs: LfsChange, m: Messages = t()): string {
+  const { oldSize, newSize } = lfs;
+  if (oldSize !== null && newSize !== null && oldSize !== newSize) {
+    return m.diff.lfsChanged(formatBytes(oldSize), formatBytes(newSize));
+  }
+  return m.diff.lfs(formatBytes(newSize ?? oldSize ?? 0));
+}
 
 export interface SplitRow {
   left: DiffLine | null;

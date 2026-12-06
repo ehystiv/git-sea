@@ -3,7 +3,7 @@ import type { ThemedToken } from "shiki/core";
 import type { DiffLine, FileDiff } from "../../lib/bindings";
 import { formatCount } from "../../lib/format";
 import { useT } from "../../lib/i18n";
-import { hunkHeader, limitHunks, splitRows, totalLines } from "./diffModel";
+import { hunkHeader, lfsNote, limitHunks, splitRows, totalLines } from "./diffModel";
 import { highlightHunks, type HunkTokens } from "./highlight";
 import { intralineRanges, markPieces, type Range } from "./wordDiff";
 import styles from "./DiffView.module.css";
@@ -79,6 +79,7 @@ export function DiffView({ diff, mode }: { diff: FileDiff; mode: DiffMode }) {
     };
   }, [diff]);
 
+  if (diff.lfs) return <p className={styles.note}>{lfsNote(diff.lfs, m)}</p>;
   if (diff.binary) return <p className={styles.note}>{m.diff.binary}</p>;
   if (diff.tooLarge) return <p className={styles.note}>{m.diff.tooLarge}</p>;
   if (diff.hunks.length === 0) return <p className={styles.note}>{m.diff.noChanges}</p>;

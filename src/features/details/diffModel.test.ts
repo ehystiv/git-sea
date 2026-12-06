@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { DiffLine, Hunk } from "../../lib/bindings";
 import { highlightHunks, languageFor } from "./highlight";
-import { limitHunks, splitRows, totalLines } from "./diffModel";
+import { en } from "../../lib/i18n/en";
+import { lfsNote, limitHunks, splitRows, totalLines } from "./diffModel";
 
 const line = (kind: DiffLine["kind"], text: string): DiffLine => ({ kind, text, oldNo: null, newNo: null });
 const hunk = (...lines: DiffLine[]): Hunk => ({ oldStart: 1, oldLines: 0, newStart: 1, newLines: 0, lines });
@@ -78,5 +79,14 @@ describe("highlighting", () => {
 
   it("returns null for languages it does not know", async () => {
     expect(await highlightHunks("notes.xyz", [hunk(line("Add", "text"))])).toBeNull();
+  });
+});
+
+describe("lfsNote", () => {
+  it("gives both sizes when the content changed size, else the one known", () => {
+    expect(lfsNote({ oldSize: 1_000_000, newSize: 2_500_000 }, en)).toBe("Git LFS file, from 1 MB to 2.5 MB: no preview.");
+    expect(lfsNote({ oldSize: null, newSize: 2_500_000 }, en)).toBe("Git LFS file, 2.5 MB: no preview.");
+    expect(lfsNote({ oldSize: 740_000, newSize: null }, en)).toBe("Git LFS file, 740 kB: no preview.");
+    expect(lfsNote({ oldSize: 740_000, newSize: 740_000 }, en)).toBe("Git LFS file, 740 kB: no preview.");
   });
 });
