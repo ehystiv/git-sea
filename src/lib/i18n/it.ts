@@ -477,6 +477,7 @@ export const it: Messages = {
     pick: "Scegli un file per vederlo.",
     binary: (size) => `File binario, ${size}.`,
     tooLarge: (size) => `File troppo grande da mostrare (${size}).`,
+    lfs: (size) => `File Git LFS, ${size}: il repository ne contiene solo un puntatore.`,
     empty: "Il file è vuoto.",
     submodule: (hash) => `Sottomodulo, al commit ${hash}.`,
     symlink: "Collegamento simbolico a",
@@ -499,6 +500,8 @@ export const it: Messages = {
     binary: "File binario: nessuna anteprima.",
     binaryShort: "binario",
     tooLarge: "File troppo grande per mostrare le differenze.",
+    lfs: (size) => `File Git LFS, ${size}: nessuna anteprima.`,
+    lfsChanged: (from, to) => `File Git LFS, da ${from} a ${to}: nessuna anteprima.`,
     noChanges: "Nessuna differenza nel contenuto.",
   },
 

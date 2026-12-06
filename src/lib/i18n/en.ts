@@ -480,6 +480,7 @@ export const en = {
     pick: "Pick a file to see it.",
     binary: (size: string) => `Binary file, ${size}.`,
     tooLarge: (size: string) => `File too large to show (${size}).`,
+    lfs: (size: string) => `Git LFS file, ${size}: the repository holds only a pointer to it.`,
     empty: "The file is empty.",
     submodule: (hash: string) => `Submodule, at commit ${hash}.`,
     symlink: "Symbolic link to",
@@ -502,6 +503,8 @@ export const en = {
     binary: "Binary file: no preview.",
     binaryShort: "binary",
     tooLarge: "File too large to show the differences.",
+    lfs: (size: string) => `Git LFS file, ${size}: no preview.`,
+    lfsChanged: (from: string, to: string) => `Git LFS file, from ${from} to ${to}: no preview.`,
     noChanges: "No differences in the content.",
   },
 

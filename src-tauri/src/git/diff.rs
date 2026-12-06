@@ -9,6 +9,7 @@ use serde::Serialize;
 use specta::Type;
 
 use crate::error::AppError;
+use crate::git::lfs;
 use crate::git::mailmap::{self, Mailmap};
 
 /// Line statistics are computed for at most this many files of a commit.
@@ -116,7 +117,21 @@ pub struct FileDiff {
     pub too_large: bool,
     /// The diff was cut at the line limit.
     pub truncated: bool,
+    /// Set when one side is a Git LFS pointer: the diff then has no hunks.
+    pub lfs: Option<LfsChange>,
     pub hunks: Vec<Hunk>,
+}
+
+/// The sizes of the contents that the two sides of a Git LFS file stand for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LfsChange {
+    /// `None` when the old side is missing or is not an LFS pointer.
+    #[specta(type = Option<f64>)]
+    pub old_size: Option<u64>,
+    /// `None` when the new side is missing or is not an LFS pointer.
+    #[specta(type = Option<f64>)]
+    pub new_size: Option<u64>,
 }
 
 pub(crate) fn git<E: std::fmt::Display>(e: E) -> AppError {
@@ -384,8 +399,17 @@ pub(crate) fn content_diff(path: &str, old: &[u8], new: &[u8]) -> FileDiff {
         binary: false,
         too_large: false,
         truncated: false,
+        lfs: None,
         hunks: Vec::new(),
     };
+    let (old_lfs, new_lfs) = (lfs::parse_pointer(old), lfs::parse_pointer(new));
+    if old_lfs.is_some() || new_lfs.is_some() {
+        result.lfs = Some(LfsChange {
+            old_size: old_lfs.map(|p| p.size),
+            new_size: new_lfs.map(|p| p.size),
+        });
+        return result;
+    }
     if is_binary(old) || is_binary(new) {
         result.binary = true;
         return result;
