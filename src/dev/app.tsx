@@ -199,7 +199,7 @@ let shellInstalled = false;
           { path: "src/gone.ts", oldPath: null, status: "Deleted", additions: 0, deletions: 3, binary: false },
         ];
         const coAuthors = (commit?.coAuthors ?? []).map((name) => ({ name, email: "dev@example.com" }));
-        return { id: args.commitId, summary: commit?.summary ?? "", body: "", author: person, committer: person, coAuthors, parents: commit?.parents ?? [], comparedWith: null, files, statsTruncated: false };
+        return { id: args.commitId, summary: commit?.summary ?? "", body: "", author: person, committer: person, coAuthors, note: null, parents: commit?.parents ?? [], comparedWith: null, files, statsTruncated: false };
       }
       case "file_activity": {
         // Made-up files: each commit touches two or three of a dozen, picked from its hash.

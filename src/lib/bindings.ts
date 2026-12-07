@@ -307,6 +307,8 @@ export type CommitDetails = {
 	committer: Person,
 	/**  From the message's `Co-authored-by:` trailers, after the mailmap. */
 	coAuthors: CoAuthor[],
+	/**  The Git note attached to the commit (`git notes`), trimmed. */
+	note: string | null,
 	parents: string[],
 	/**
 	 *  The commit the files below were compared with (the first parent unless a base was given);

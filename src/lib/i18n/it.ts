@@ -451,6 +451,8 @@ export const it: Messages = {
   details: {
     openLink: (url: string) => `Apri ${url}`,
     selectCommit: "Seleziona un commit per vedere i dettagli.",
+    note: "Nota",
+    noteTitle: "Nota Git allegata a questo commit (git notes)",
     label: "Dettagli commit",
     mergeCommit: "Merge commit",
     firstCommit: "Primo commit",

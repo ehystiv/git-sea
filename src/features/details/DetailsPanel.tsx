@@ -96,6 +96,14 @@ export function DetailsPanel({ sessionId, commit, index, version, pulls = null, 
             <MessageText text={data.body} links={links} />
           </pre>
         )}
+        {data?.note && data.id === commit.id && (
+          <section className={styles.note} aria-label={m.details.note}>
+            <div className={styles.noteLabel} title={m.details.noteTitle}>{m.details.note}</div>
+            <pre className={`${styles.noteText} selectable`}>
+              <MessageText text={data.note} links={links} />
+            </pre>
+          </section>
+        )}
 
         <div className={styles.author}>
           <span className={styles.avatar}>{commit.author.slice(0, 1).toUpperCase()}</span>

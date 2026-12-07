@@ -11,6 +11,7 @@ use specta::Type;
 use crate::error::AppError;
 use crate::git::lfs;
 use crate::git::mailmap::{self, Mailmap};
+use crate::git::notes;
 
 /// Line statistics are computed for at most this many files of a commit.
 pub(crate) const MAX_STATS_FILES: usize = 400;
@@ -71,6 +72,8 @@ pub struct CommitDetails {
     pub committer: Person,
     /// From the message's `Co-authored-by:` trailers, after the mailmap.
     pub co_authors: Vec<CoAuthor>,
+    /// The Git note attached to the commit (`git notes`), trimmed.
+    pub note: Option<String>,
     pub parents: Vec<String>,
     /// The commit the files below were compared with (the first parent unless a base was given);
     /// `None` for a root commit.
@@ -228,6 +231,8 @@ pub fn commit_details(
             .into_iter()
             .map(|(name, email)| CoAuthor { name, email })
             .collect(),
+        // A broken notes ref must not hide the rest of the details.
+        note: notes::note(repo, commit.id).unwrap_or_default(),
         parents: commit.parent_ids().map(|id| id.to_string()).collect(),
         compared_with: parent.map(|(id, _)| id.to_string()),
         files,

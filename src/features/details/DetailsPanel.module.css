@@ -11,6 +11,10 @@
   .messageLink:hover { text-decoration: underline; }
   .body { margin: var(--space-2) 0 0; font: inherit; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 140px; overflow: auto; }
 
+  .note { margin: var(--space-2) 0 0; padding: var(--space-2) 10px; border-left: 2px solid var(--b1); border-radius: 4px; background: color-mix(in srgb, var(--b1) 7%, transparent); }
+  .noteLabel { color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; width: fit-content; }
+  .noteText { margin: 0; font: inherit; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 120px; overflow: auto; }
+
   .author { display: flex; align-items: center; gap: 10px; margin: var(--space-3) 0; }
   .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--b1); background: color-mix(in srgb, var(--b1) 16%, transparent); flex: none; }
   .who { font-weight: 500; }
