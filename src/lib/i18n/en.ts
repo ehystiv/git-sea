@@ -454,6 +454,8 @@ export const en = {
   details: {
     openLink: (url: string) => `Open ${url}`,
     selectCommit: "Select a commit to see its details.",
+    note: "Note",
+    noteTitle: "Git note attached to this commit (git notes)",
     label: "Commit details",
     mergeCommit: "Merge commit",
     firstCommit: "First commit",
