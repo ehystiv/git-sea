@@ -2,6 +2,18 @@
 
 Every release of git-sea, generated from the commit messages.
 
+## 0.7.0 (2026-12-08)
+
+### Features
+
+- **files:** Recognise Git LFS pointer files (#41)
+- **details:** Show Git notes of the commit (#42)
+- **files:** Copy a permanent link to a file or line (#43)
+
+### Documentation
+
+- **readme:** Add shields.io badges (#39)
+
 ## 0.6.0 (2026-12-05)
 
 ### Features
