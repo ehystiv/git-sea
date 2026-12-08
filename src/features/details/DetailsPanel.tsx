@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Badge } from "../../components/Badge/Badge";
 import type { CommitDetails, CommitSummary, FileChange, PullRequestsReport, RefLabel, RepoWeb } from "../../lib/bindings";
 import { openUrl } from "../ci/useCi";
-import { PermalinkButton, usePermalinks } from "../files/Permalink";
+import { PermalinkButton, usePermalinks } from "../files/PermalinkControls";
 import { pullLabel, pullsOfCommit } from "../pulls/pulls";
 import type { CommandError } from "../../lib/errors";
 import { describeError } from "../../lib/errors";

@@ -5,7 +5,7 @@ import { formatBytes, formatCount, shortHash } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { Code } from "../details/BlameView";
 import { highlightLines } from "../details/highlight";
-import { LineNumber, type Permalinks } from "./Permalink";
+import { LineNumber, type Permalinks } from "./PermalinkControls";
 import styles from "./Files.module.css";
 
 /** Lines rendered before the user asks for the rest, as in the diff and the blame. */

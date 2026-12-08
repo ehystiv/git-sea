@@ -5,7 +5,7 @@ import { formatAgo, formatCount, formatDateTime, shortHash } from "../../lib/for
 import { useT } from "../../lib/i18n";
 import { blameRows } from "./blameModel";
 import { highlightLines } from "./highlight";
-import { LineNumber, type Permalinks } from "../files/Permalink";
+import { LineNumber, type Permalinks } from "../files/PermalinkControls";
 import styles from "./BlameView.module.css";
 
 /** Lines rendered before the user asks for the rest, as in the diff. */

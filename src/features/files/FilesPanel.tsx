@@ -7,7 +7,7 @@ import { useT } from "../../lib/i18n";
 import { BlameView } from "../details/BlameView";
 import { useBlame } from "../details/useCommitDetails";
 import { ContentView } from "./ContentView";
-import { PermalinkButton, usePermalinks } from "./Permalink";
+import { PermalinkButton, usePermalinks } from "./PermalinkControls";
 import { buildTree, filterFiles, markedPieces, parentDirs, treeRows, type TreeNode } from "./tree";
 import { useFileContent, useTreeFiles } from "./useFiles";
 import panel from "../details/DetailsPanel.module.css";
