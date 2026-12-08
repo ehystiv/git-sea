@@ -566,6 +566,9 @@ export const it: Messages = {
     submodule: (hash) => `Sottomodulo, al commit ${hash}.`,
     symlink: "Collegamento simbolico a",
     kinds: { Executable: "eseguibile", Symlink: "collegamento", Submodule: "sottomodulo" },
+    copyLink: (service) => `Copia un link permanente a questo file su ${service}`,
+    copyLineLink: (line, service) => `Copia un link permanente alla riga ${line} su ${service}`,
+    linkCopied: "Link copiato",
   },
 
   blame: {

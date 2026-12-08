@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { CommitSummary, EntryKind } from "../../lib/bindings";
+import type { CommitSummary, EntryKind, RepoWeb } from "../../lib/bindings";
 import { describeError } from "../../lib/errors";
 import { formatCount, shortHash, splitPath } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { BlameView } from "../details/BlameView";
 import { useBlame } from "../details/useCommitDetails";
 import { ContentView } from "./ContentView";
+import { PermalinkButton, usePermalinks } from "./Permalink";
 import { buildTree, filterFiles, markedPieces, parentDirs, treeRows, type TreeNode } from "./tree";
 import { useFileContent, useTreeFiles } from "./useFiles";
 import panel from "../details/DetailsPanel.module.css";
@@ -25,12 +26,14 @@ interface FilesPanelProps {
   onSelectCommit: (id: string) => void;
   onFileHistory: (path: string) => void;
   onClose: () => void;
+  /** Where the repository is hosted, for links to its files. */
+  web?: RepoWeb | null;
 }
 
 type FileView = "content" | "blame";
 
 /** Every file of a commit, as a tree or found by name, and the content or blame of one of them. */
-export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onFileHistory, onClose }: FilesPanelProps) {
+export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onFileHistory, onClose, web = null }: FilesPanelProps) {
   const m = useT();
   const commitId = commit?.id ?? null;
   const files = useTreeFiles(sessionId, commitId);
@@ -70,6 +73,8 @@ export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onF
   const blaming = view === "blame" && canBlame;
   const content = useFileContent(sessionId, exists && !blaming ? commitId : null, path);
   const blame = useBlame(sessionId, exists && blaming ? commitId : null, blaming ? path : null);
+  // A submodule's page is in another repository.
+  const links = usePermalinks(web, commitId, exists && kind !== "Submodule" ? path : null);
 
   const pick = (picked: string) => {
     setPath(picked);
@@ -225,6 +230,7 @@ export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onF
                     {m.blame.tab}
                   </button>
                 </span>
+                {links && <PermalinkButton links={links} />}
                 <button type="button" className={styles.history} aria-label={m.details.fileHistory(name)} title={m.details.fileHistory(name)} onClick={() => onFileHistory(path)}>
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -240,13 +246,13 @@ export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onF
                 <>
                   {blame.isError && <p className={panel.error}>{describeError(blame.error, m)}</p>}
                   {blame.isPending && <p className={panel.empty}>{m.blame.loading}</p>}
-                  {blame.data && commitId !== null && <BlameView blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} />}
+                  {blame.data && commitId !== null && <BlameView blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} links={links} />}
                 </>
               ) : (
                 <>
                   {content.isError && <p className={panel.error}>{describeError(content.error, m)}</p>}
                   {content.isPending && exists && <p className={panel.empty}>{m.files.reading}</p>}
-                  {content.data && <ContentView content={content.data} />}
+                  {content.data && <ContentView content={content.data} links={links} />}
                 </>
               )}
             </div>

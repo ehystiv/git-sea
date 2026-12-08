@@ -53,13 +53,24 @@ impl RemoteRepo {
     /// the services whose URL scheme is known.
     pub fn commit_page(&self) -> Option<RepoWeb> {
         let web = self.web();
-        let page =
-            |name: &str, commit: String, issue: Option<String>, merge: Option<String>| RepoWeb {
+        let page = |name: &str,
+                    commit: String,
+                    issue: Option<String>,
+                    merge: Option<String>,
+                    file: Option<(String, &str)>| {
+            let (file_url, line_anchor) = match file {
+                Some((url, anchor)) => (Some(url), Some(anchor.to_owned())),
+                None => (None, None),
+            };
+            RepoWeb {
                 name: name.to_owned(),
                 commit_url: commit,
                 issue_url: issue,
                 merge_request_url: merge,
-            };
+                file_url,
+                line_anchor,
+            }
+        };
         Some(if self.is_github() {
             // GitHub redirects `/issues/N` to the pull request when N is one.
             page(
@@ -67,6 +78,7 @@ impl RemoteRepo {
                 format!("{web}/commit/"),
                 Some(format!("{web}/issues/")),
                 None,
+                Some((format!("{web}/blob/"), "#L")),
             )
         } else if self.is_gitlab() {
             page(
@@ -74,6 +86,7 @@ impl RemoteRepo {
                 format!("{web}/-/commit/"),
                 Some(format!("{web}/-/issues/")),
                 Some(format!("{web}/-/merge_requests/")),
+                Some((format!("{web}/-/blob/"), "#L")),
             )
         } else if self.is_bitbucket() {
             page(
@@ -81,12 +94,15 @@ impl RemoteRepo {
                 format!("{web}/commits/"),
                 Some(format!("{web}/issues/")),
                 None,
+                Some((format!("{web}/src/"), "#lines-")),
             )
         } else if let Some((org, project, repo)) = self.azure() {
             // Azure Boards work items are written `AB#123`, not `#123`: no issue links.
+            // Its file pages take the path and the commit as query parameters: no file links.
             page(
                 "Azure DevOps",
                 format!("https://dev.azure.com/{org}/{project}/_git/{repo}/commit/"),
+                None,
                 None,
                 None,
             )
@@ -108,6 +124,10 @@ pub struct RepoWeb {
     pub issue_url: Option<String>,
     /// A merge request's page is this followed by its number (`!45` in a message, GitLab only).
     pub merge_request_url: Option<String>,
+    /// A file's page at a commit is this followed by the full commit id, `/` and the file's path.
+    pub file_url: Option<String>,
+    /// Added to a file's page, then the line number, to point at one line (`#L`).
+    pub line_anchor: Option<String>,
 }
 
 /// Reads `git@host:path.git`, `ssh://user@host:port/path`, `https://user@host/path.git` and the like.
@@ -205,6 +225,31 @@ mod tests {
             "https://dev.azure.com/org/project/_git/repo/commit/"
         );
         assert_eq!(page("git@example.org:a/b.git"), None);
+    }
+
+    #[test]
+    fn builds_file_pages() {
+        let page = |url: &str| parse(url).and_then(|r| r.commit_page()).unwrap();
+        let github = page("git@github.com:owner/repo.git");
+        assert_eq!(
+            github.file_url.as_deref(),
+            Some("https://github.com/owner/repo/blob/")
+        );
+        assert_eq!(github.line_anchor.as_deref(), Some("#L"));
+        assert_eq!(
+            page("https://gitlab.com/group/sub/repo.git")
+                .file_url
+                .as_deref(),
+            Some("https://gitlab.com/group/sub/repo/-/blob/")
+        );
+        let bitbucket = page("git@bitbucket.org:ws/repo.git");
+        assert_eq!(
+            bitbucket.file_url.as_deref(),
+            Some("https://bitbucket.org/ws/repo/src/")
+        );
+        assert_eq!(bitbucket.line_anchor.as_deref(), Some("#lines-"));
+        let azure = page("git@ssh.dev.azure.com:v3/org/project/repo");
+        assert_eq!((azure.file_url, azure.line_anchor), (None, None));
     }
 
     #[test]

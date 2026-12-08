@@ -569,6 +569,9 @@ export const en = {
     submodule: (hash: string) => `Submodule, at commit ${hash}.`,
     symlink: "Symbolic link to",
     kinds: { Executable: "executable", Symlink: "link", Submodule: "submodule" },
+    copyLink: (service: string) => `Copy a permanent link to this file on ${service}`,
+    copyLineLink: (line: number, service: string) => `Copy a permanent link to line ${line} on ${service}`,
+    linkCopied: "Link copied",
   },
 
   blame: {

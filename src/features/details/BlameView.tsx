@@ -5,6 +5,7 @@ import { formatAgo, formatCount, formatDateTime, shortHash } from "../../lib/for
 import { useT } from "../../lib/i18n";
 import { blameRows } from "./blameModel";
 import { highlightLines } from "./highlight";
+import { LineNumber, type Permalinks } from "../files/Permalink";
 import styles from "./BlameView.module.css";
 
 /** Lines rendered before the user asks for the rest, as in the diff. */
@@ -17,9 +18,11 @@ interface BlameViewProps {
   /** The commit the file is shown at: its own lines are marked. */
   commitId: string;
   onSelectCommit: (id: string) => void;
+  /** Lets the line numbers copy a web link to their line. */
+  links?: Permalinks | null;
 }
 
-export function BlameView({ blame, commitId, onSelectCommit }: BlameViewProps) {
+export function BlameView({ blame, commitId, onSelectCommit, links = null }: BlameViewProps) {
   const m = useT();
   const [showAll, setShowAll] = useState(false);
   const [tokens, setTokens] = useState<ThemedToken[][] | null>(null);
@@ -74,7 +77,7 @@ export function BlameView({ blame, commitId, onSelectCommit }: BlameViewProps) {
             ) : (
               <span className={styles.gutter} title={title} />
             )}
-            <span className={styles.no}>{row.line + 1}</span>
+            <LineNumber line={row.line + 1} links={links} className={styles.no} />
             <span className={styles.code}>
               <Code text={blame.lines[row.line] ?? ""} tokens={tokens?.[row.line]} />
             </span>

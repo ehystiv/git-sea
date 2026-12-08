@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { isHttps, linkify, parseProjects, trackerUrl, type LinkRules } from "./messageLinks";
 
 const github: LinkRules = {
-  web: { name: "GitHub", commitUrl: "https://github.com/o/r/commit/", issueUrl: "https://github.com/o/r/issues/", mergeRequestUrl: null },
+  web: { name: "GitHub", commitUrl: "https://github.com/o/r/commit/", issueUrl: "https://github.com/o/r/issues/", mergeRequestUrl: null, fileUrl: null, lineAnchor: null },
   tracker: null,
 };
 const gitlab: LinkRules = {
-  web: { name: "GitLab", commitUrl: "https://gitlab.com/g/r/-/commit/", issueUrl: "https://gitlab.com/g/r/-/issues/", mergeRequestUrl: "https://gitlab.com/g/r/-/merge_requests/" },
+  web: { name: "GitLab", commitUrl: "https://gitlab.com/g/r/-/commit/", issueUrl: "https://gitlab.com/g/r/-/issues/", mergeRequestUrl: "https://gitlab.com/g/r/-/merge_requests/", fileUrl: "https://gitlab.com/g/r/-/blob/", lineAnchor: "#L" },
   tracker: null,
 };
 const jira: LinkRules = { web: null, tracker: { url: "https://acme.atlassian.net/browse/{key}", projects: [] } };

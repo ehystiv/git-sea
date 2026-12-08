@@ -98,6 +98,10 @@ export const commands = {
 	issueUrl: string | null,
 	/**  A merge request's page is this followed by its number (`!45` in a message, GitLab only). */
 	mergeRequestUrl: string | null,
+	/**  A file's page at a commit is this followed by the full commit id, `/` and the file's path. */
+	fileUrl: string | null,
+	/**  Added to a file's page, then the line number, to point at one line (`#L`). */
+	lineAnchor: string | null,
 } | null, AppError>(__TAURI_INVOKE("repo_web", { sessionId })),
 	/**
 	 *  Asks where to save an export (an image or a video, sent as base64) and writes it there.
@@ -632,6 +636,10 @@ export type RepoWeb = {
 	issueUrl: string | null,
 	/**  A merge request's page is this followed by its number (`!45` in a message, GitLab only). */
 	mergeRequestUrl: string | null,
+	/**  A file's page at a commit is this followed by the full commit id, `/` and the file's path. */
+	fileUrl: string | null,
+	/**  Added to a file's page, then the line number, to point at one line (`#L`). */
+	lineAnchor: string | null,
 };
 
 export type SearchField = 
