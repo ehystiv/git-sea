@@ -31,7 +31,7 @@ const dump = (await (await fetch("/dev-data/commit.json")).json()) as Dump;
 
 // Sample targets, so `#123`, `!45` and `ABC-123` in the dumped message show as links.
 const links: LinkRules = {
-  web: { name: "GitLab", commitUrl: "https://gitlab.com/g/r/-/commit/", issueUrl: "https://gitlab.com/g/r/-/issues/", mergeRequestUrl: "https://gitlab.com/g/r/-/merge_requests/" },
+  web: { name: "GitLab", commitUrl: "https://gitlab.com/g/r/-/commit/", issueUrl: "https://gitlab.com/g/r/-/issues/", mergeRequestUrl: "https://gitlab.com/g/r/-/merge_requests/", fileUrl: "https://gitlab.com/g/r/-/blob/", lineAnchor: "#L" },
   tracker: { url: "https://example.atlassian.net/browse/{key}", projects: [] },
 };
 

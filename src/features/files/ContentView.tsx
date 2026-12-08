@@ -5,6 +5,7 @@ import { formatBytes, formatCount, shortHash } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { Code } from "../details/BlameView";
 import { highlightLines } from "../details/highlight";
+import { LineNumber, type Permalinks } from "./PermalinkControls";
 import styles from "./Files.module.css";
 
 /** Lines rendered before the user asks for the rest, as in the diff and the blame. */
@@ -12,8 +13,8 @@ const INITIAL_LINES = 1500;
 /** Longer files are shown without syntax colours, as in the blame. */
 const MAX_HIGHLIGHT_LINES = 5000;
 
-/** A file as it is in a commit, with line numbers and syntax colours. */
-export function ContentView({ content }: { content: FileContent }) {
+/** A file as it is in a commit, with line numbers and syntax colours; the numbers copy links when given. */
+export function ContentView({ content, links = null }: { content: FileContent; links?: Permalinks | null }) {
   const m = useT();
   const [showAll, setShowAll] = useState(false);
   const [tokens, setTokens] = useState<ThemedToken[][] | null>(null);
@@ -50,7 +51,7 @@ export function ContentView({ content }: { content: FileContent }) {
     <div className={`${styles.content} selectable`}>
       {shown.map((line, i) => (
         <div key={i} className={styles.line}>
-          <span className={styles.no}>{i + 1}</span>
+          <LineNumber line={i + 1} links={links} className={styles.no} />
           <span className={styles.code}>
             <Code text={line} tokens={tokens?.[i]} />
           </span>

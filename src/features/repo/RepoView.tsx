@@ -1160,6 +1160,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
                 onSelectCommit={selectById}
                 onFileHistory={showFileHistory}
                 onClose={() => setBrowse(null)}
+                web={web}
               />
             ) : (
               <DetailsPanel

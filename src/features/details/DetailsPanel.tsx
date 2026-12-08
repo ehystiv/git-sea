@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Badge } from "../../components/Badge/Badge";
-import type { CommitDetails, CommitSummary, FileChange, PullRequestsReport, RefLabel } from "../../lib/bindings";
+import type { CommitDetails, CommitSummary, FileChange, PullRequestsReport, RefLabel, RepoWeb } from "../../lib/bindings";
 import { openUrl } from "../ci/useCi";
+import { PermalinkButton, usePermalinks } from "../files/PermalinkControls";
 import { pullLabel, pullsOfCommit } from "../pulls/pulls";
 import type { CommandError } from "../../lib/errors";
 import { describeError } from "../../lib/errors";
@@ -244,6 +245,7 @@ export function DetailsPanel({ sessionId, commit, index, version, pulls = null, 
         onFileHistory={onFileHistory}
         onSelectCommit={onSelectCommit}
         onBrowse={onBrowseFiles}
+        web={links.web}
         hint={
           isMerge && (
             <div className={styles.hint}>
@@ -316,6 +318,8 @@ interface FileChangesProps {
   onSelectCommit: (id: string) => void;
   /** Opens all the files of the commit, at the shown one when it still exists. */
   onBrowse?: (path: string | null) => void;
+  /** Where the repository is hosted, for links to the shown file. */
+  web?: RepoWeb | null;
 }
 
 /** How the picked file is shown: its differences, or who last changed each line. */
@@ -323,7 +327,7 @@ type FileView = DiffMode | "blame";
 const FILE_VIEWS: readonly FileView[] = ["unified", "split", "blame"];
 
 /** The changed files of a commit (against its parent or another commit) and the diff of one of them. */
-export function FileChanges({ sessionId, commitId, base, details, hint, onFileHistory, onSelectCommit, onBrowse }: FileChangesProps) {
+export function FileChanges({ sessionId, commitId, base, details, hint, onFileHistory, onSelectCommit, onBrowse, web = null }: FileChangesProps) {
   const m = useT();
   const [picked, setPicked] = useState<FileChange | null>(null);
   const [view, setView] = useState<FileView>("unified");
@@ -339,6 +343,8 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
   const diff = useFileDiff(sessionId, commitId, blaming ? null : file, base);
   const blame = useBlame(sessionId, blaming ? commitId : null, blaming ? (file?.path ?? null) : null);
   const mode: DiffMode = view === "split" ? "split" : "unified";
+  // A deleted file has no page at the commit that deleted it.
+  const links = usePermalinks(web, commitId, file !== null && canBlame ? file.path : null);
   if (!files) return null;
   const additions = files.reduce((sum, f) => sum + (f.additions ?? 0), 0);
   const deletions = files.reduce((sum, f) => sum + (f.deletions ?? 0), 0);
@@ -375,24 +381,27 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
             <span className={styles.diffName} title={file.path}>
               {splitPath(file.path)[1]}
             </span>
-            <span className={styles.seg} role="tablist" aria-label={m.details.diffMode}>
-              {FILE_VIEWS.map((d) => {
-                const on = d === "blame" ? blaming : view === d || (d === "unified" && view === "blame" && !canBlame);
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    className={on ? styles.on : undefined}
-                    disabled={d === "blame" && !canBlame}
-                    title={d === "blame" ? (canBlame ? m.blame.title : m.blame.deleted) : undefined}
-                    onClick={() => setView(d)}
-                  >
-                    {d === "unified" ? m.details.unified : d === "split" ? m.details.split : m.blame.tab}
-                  </button>
-                );
-              })}
+            <span className={styles.diffActions}>
+              {links && <PermalinkButton links={links} />}
+              <span className={styles.seg} role="tablist" aria-label={m.details.diffMode}>
+                {FILE_VIEWS.map((d) => {
+                  const on = d === "blame" ? blaming : view === d || (d === "unified" && view === "blame" && !canBlame);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      className={on ? styles.on : undefined}
+                      disabled={d === "blame" && !canBlame}
+                      title={d === "blame" ? (canBlame ? m.blame.title : m.blame.deleted) : undefined}
+                      onClick={() => setView(d)}
+                    >
+                      {d === "unified" ? m.details.unified : d === "split" ? m.details.split : m.blame.tab}
+                    </button>
+                  );
+                })}
+              </span>
             </span>
           </h3>
           <div className={styles.diffScroll}>
@@ -400,7 +409,7 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
               <>
                 {blame.isError && <p className={styles.error}>{describeError(blame.error, m)}</p>}
                 {blame.isPending && <p className={styles.empty}>{m.blame.loading}</p>}
-                {blame.data && commitId !== null && <BlameView blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} />}
+                {blame.data && commitId !== null && <BlameView blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} links={links} />}
               </>
             ) : (
               <>

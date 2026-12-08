@@ -26,7 +26,7 @@ describe("commitMenuItems", () => {
 
   it("opens the commit's page on the hosting service", () => {
     const a = actions();
-    const items = commitMenuItems(commit, null, { name: "GitHub", commitUrl: "https://github.com/o/r/commit/", issueUrl: null, mergeRequestUrl: null }, false, a, en);
+    const items = commitMenuItems(commit, null, { name: "GitHub", commitUrl: "https://github.com/o/r/commit/", issueUrl: null, mergeRequestUrl: null, fileUrl: null, lineAnchor: null }, false, a, en);
     const open = items.find((i) => i.id === "open-web");
     expect(open?.label).toBe("Open on GitHub");
     open?.run();
