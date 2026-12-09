@@ -32,6 +32,11 @@ export const commands = {
 	fileDiff: (sessionId: string, commitId: string, path: string, oldPath: string | null, base: string | null) => typedError<FileDiff, AppError>(__TAURI_INVOKE("file_diff", { sessionId, commitId, path, oldPath, base })),
 	/**  The best common ancestor of two commits (`git merge-base`), or `None` when there is none. */
 	mergeBase: (sessionId: string, a: string, b: string) => typedError<string | null, AppError>(__TAURI_INVOKE("merge_base", { sessionId, a, b })),
+	/**
+	 *  Whether a commit is signed (GPG, SSH or X.509) and whether the signature checks out against
+	 *  the user's keys. Kept apart from `commit_details` because the check runs git and gpg.
+	 */
+	commitSignature: (sessionId: string, commitId: string) => typedError<CommitSignature, AppError>(__TAURI_INVOKE("commit_signature", { sessionId, commitId })),
 	/**  For every line of a file as it is in a commit, the commit that last changed it. */
 	blameFile: (sessionId: string, commitId: string, path: string) => typedError<FileBlame, AppError>(__TAURI_INVOKE("blame_file", { sessionId, commitId, path })),
 	/**  Every file of the tree of a commit, sorted by path, to browse the repository as it was then. */
@@ -333,6 +338,16 @@ export type CommitFiles = {
 	files: number[],
 	added: number[] | null,
 	removed: number[] | null,
+};
+
+export type CommitSignature = {
+	/**  `None` when the commit is not signed. */
+	kind: SignatureKind | null,
+	status: SignatureStatus,
+	/**  Who signed, as the key says (`%GS`), when known. */
+	signer: string | null,
+	/**  The key that signed (`%GK`): a GPG key id or an SSH fingerprint, when known. */
+	key: string | null,
 };
 
 export type CommitSummary = {
@@ -673,6 +688,27 @@ export type ShellCommandStatus = {
 	installed: boolean,
 	path: string,
 };
+
+export type SignatureKind = "Gpg" | "Ssh" | "X509";
+
+export type SignatureStatus = 
+/**  The commit has no signature. */
+"Unsigned" | 
+/**  Good signature from a key the user trusts. */
+"Good" | 
+/**  Good signature, but from a key whose owner is not known to be trusted. */
+"Untrusted" | 
+/**  Good signature made by a key, or with a signature, that has expired. */
+"Expired" | 
+/**  Good signature made by a key that has been revoked. */
+"Revoked" | 
+/**  The signature does not match the commit. */
+"Bad" | 
+/**
+ *  The signature could not be checked: missing key, no gpg/ssh-keygen, no allowed signers
+ *  file, or git not found.
+ */
+"Unchecked";
 
 export type StashEntry = {
 	/**  `n` in `stash@{n}`; 0 is the newest. */

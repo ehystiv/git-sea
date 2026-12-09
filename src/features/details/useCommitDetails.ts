@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { commands, type CommitDetails, type FileBlame, type FileChange, type FileDiff } from "../../lib/bindings";
+import { commands, type CommitDetails, type CommitSignature, type FileBlame, type FileChange, type FileDiff } from "../../lib/bindings";
 import { CommandError } from "../../lib/errors";
 
 // Commits never change, so what the backend says about one stays valid for the whole session.
@@ -22,6 +22,20 @@ export function commitDetailsQuery(sessionId: string, commitId: string | null, b
 /** The commit and its changed files, against its first parent or against `base` when given. */
 export function useCommitDetails(sessionId: string, commitId: string | null, base: string | null = null) {
   return useQuery(commitDetailsQuery(sessionId, commitId, base));
+}
+
+/** Whether the commit is signed, and whether the signature checks out (runs git and gpg). */
+export function useCommitSignature(sessionId: string, commitId: string | null) {
+  return useQuery<CommitSignature, CommandError>({
+    queryKey: ["commit-signature", sessionId, commitId],
+    enabled: commitId !== null,
+    ...IMMUTABLE,
+    queryFn: async () => {
+      const result = await commands.commitSignature(sessionId, commitId ?? "");
+      if (result.status === "error") throw new CommandError(result.error);
+      return result.data;
+    },
+  });
 }
 
 export function useFileDiff(sessionId: string, commitId: string | null, file: FileChange | null, base: string | null = null) {

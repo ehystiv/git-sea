@@ -201,6 +201,13 @@ let shellInstalled = false;
         const coAuthors = (commit?.coAuthors ?? []).map((name) => ({ name, email: "dev@example.com" }));
         return { id: args.commitId, summary: commit?.summary ?? "", body: "", author: person, committer: person, coAuthors, note: null, parents: commit?.parents ?? [], comparedWith: null, files, statsTruncated: false };
       }
+      case "commit_signature": {
+        // Made-up signatures, picked from the hash: some verified, some not, most unsigned.
+        const n = parseInt(String(args.commitId).slice(0, 6), 16) % 5;
+        if (n === 0) return { kind: "Ssh", status: "Good", signer: "dev@example.com", key: "SHA256:3q2+7w8n6fKqPz5sV0mYcR1hXo4lT9uJbE2aDgNkWvQ" };
+        if (n === 1) return { kind: "Gpg", status: "Untrusted", signer: "Dev <dev@example.com>", key: "4AEE18F83AFDEB23" };
+        return { kind: null, status: "Unsigned", signer: null, key: null };
+      }
       case "file_activity": {
         // Made-up files: each commit touches two or three of a dozen, picked from its hash.
         const send = callbacks.get((args.onEvent as { id: number }).id);

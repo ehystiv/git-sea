@@ -10,6 +10,7 @@ pub mod notes;
 pub mod reflog;
 pub mod repo;
 pub mod search;
+pub mod signature;
 pub mod stash;
 pub mod tree;
 pub mod upstream;

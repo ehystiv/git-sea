@@ -19,6 +19,7 @@ use crate::git::mailmap;
 use crate::git::reflog::{self, ReflogEntry};
 use crate::git::repo::{self, RepoInfo};
 use crate::git::search::{self, SearchField, SearchResult};
+use crate::git::signature::{self, CommitSignature};
 use crate::git::stash::{self, StashEntry};
 use crate::git::tree::{self, FileContent, TreeFile};
 use crate::git::upstream::{self, Upstream};
@@ -271,6 +272,25 @@ pub async fn commit_details(
     tauri::async_runtime::spawn_blocking(move || {
         let repo = session.repo.to_thread_local();
         diff::commit_details(&repo, &commit_id, base.as_deref())
+            .map_err(|err| repo::in_partial_clone(&repo, err))
+    })
+    .await
+    .map_err(|err| AppError::Internal(err.to_string()))?
+}
+
+/// Whether a commit is signed (GPG, SSH or X.509) and whether the signature checks out against
+/// the user's keys. Kept apart from `commit_details` because the check runs git and gpg.
+#[tauri::command]
+#[specta::specta]
+pub async fn commit_signature(
+    state: State<'_, AppState>,
+    session_id: String,
+    commit_id: String,
+) -> Result<CommitSignature, AppError> {
+    let session = state.get(&session_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let repo = session.repo.to_thread_local();
+        signature::commit_signature(&repo, &commit_id)
             .map_err(|err| repo::in_partial_clone(&repo, err))
     })
     .await

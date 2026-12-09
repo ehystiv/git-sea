@@ -34,6 +34,11 @@
   .refButton:hover { filter: brightness(1.08); box-shadow: 0 0 0 1px var(--border-strong); }
   .refButton:active { opacity: 0.7; }
   .muted { color: var(--text-3); font-size: 12px; }
+  .signature { font-size: 12px; font-weight: 500; }
+  .signature.good { color: var(--add); }
+  .signature.warn { color: var(--b2); }
+  .signature.bad { color: var(--danger); }
+  .signature.muted { font-weight: 400; }
   .pullState { margin-left: auto; flex: none; font-style: normal; font-size: 11px; color: var(--text-3); }
   .pullState.Open { color: var(--add); }
   .pullState.Merged { color: var(--accent-text); }
