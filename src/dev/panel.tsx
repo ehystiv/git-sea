@@ -24,6 +24,7 @@ const dump = (await (await fetch("/dev-data/commit.json")).json()) as Dump;
 (window as unknown as { __TAURI_INTERNALS__: unknown }).__TAURI_INTERNALS__ = {
   invoke: async (command: string, args: { path?: string }) => {
     if (command === "commit_details") return dump.details;
+    if (command === "commit_signature") return { kind: null, status: "Unsigned", signer: null, key: null };
     if (command === "file_diff") return dump.diffs[args.path ?? ""];
     throw new Error(`unexpected command ${command}`);
   },

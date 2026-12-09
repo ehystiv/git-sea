@@ -15,7 +15,8 @@ import { BlameView } from "./BlameView";
 import { DiffView, type DiffMode } from "./DiffView";
 import { FileList } from "./FileList";
 import { linkify, type LinkRules } from "./messageLinks";
-import { useBlame, useCommitDetails, useFileDiff } from "./useCommitDetails";
+import { describeSignature, type SignatureView } from "./signature";
+import { useBlame, useCommitDetails, useCommitSignature, useFileDiff } from "./useCommitDetails";
 import type { UseQueryResult } from "@tanstack/react-query";
 import styles from "./DetailsPanel.module.css";
 
@@ -50,6 +51,7 @@ export function DetailsPanel({ sessionId, commit, index, version, pulls = null, 
   useEffect(() => setParentAt(0), [commitId]);
   const base = parentAt > 0 && commit?.id === commitId ? (commit.parents[parentAt] ?? null) : null;
   const details = useCommitDetails(sessionId, commitId, base);
+  const signature = useCommitSignature(sessionId, commitId);
   const [copied, setCopied] = useState(false);
   const [allBranches, setAllBranches] = useState(false);
   useEffect(() => setAllBranches(false), [commitId]);
@@ -129,6 +131,19 @@ export function DetailsPanel({ sessionId, commit, index, version, pulls = null, 
               {copied ? m.details.copied : m.details.copy}
             </button>
           </dd>
+
+          {!signature.isError && (
+            <>
+              <dt>{m.details.signature}</dt>
+              <dd>
+                {signature.data && commitId === commit.id ? (
+                  <SignatureText view={describeSignature(signature.data, m)} />
+                ) : (
+                  <span className={styles.muted}>{m.details.signatureChecking}</span>
+                )}
+              </dd>
+            </>
+          )}
 
           {commit.parents.length > 0 && (
             <>
@@ -422,5 +437,13 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
         </section>
       )}
     </>
+  );
+}
+
+function SignatureText({ view }: { view: SignatureView }) {
+  return (
+    <span className={`${styles.signature} ${styles[view.tone]}`} title={view.title}>
+      {view.label}
+    </span>
   );
 }
