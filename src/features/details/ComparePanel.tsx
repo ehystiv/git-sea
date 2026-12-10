@@ -1,8 +1,10 @@
-import type { CommitSummary } from "../../lib/bindings";
+import { useState } from "react";
+import type { CommitSummary, PullRequestsReport } from "../../lib/bindings";
 import { describeError } from "../../lib/errors";
 import { shortHash } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { FileChanges } from "./DetailsPanel";
+import { ReleaseNotesView } from "./ReleaseNotesView";
 import { useCommitDetails, useMergeBase } from "./useCommitDetails";
 import styles from "./DetailsPanel.module.css";
 
@@ -22,21 +24,31 @@ interface ComparePanelProps {
   onFromBase: (on: boolean) => void;
   /** A loaded commit, to name the common base. */
   lookup: (id: string) => CommitSummary | null;
+  /** The commits only in `target`, newest first; null while the history is not loaded far enough. */
+  onlyTarget: readonly CommitSummary[] | null;
+  pulls: PullRequestsReport | null;
+  /** The tag (or else branch) a commit is known by, for the heading of the release notes. */
+  nameOf: (id: string) => { name: string; tag: boolean } | null;
 }
 
 /**
  * The differences between the trees of two commits, like `git diff base target`, or only what
- * `target` brings since the two sides parted, like `git diff base...target`.
+ * `target` brings since the two sides parted, like `git diff base...target`; or the release notes
+ * of what `target` brings (`git log base..target`), grouped by Conventional Commits type.
  */
-export function ComparePanel({ sessionId, base, target, counts, onSelectCommit, onSwap, onClose, onFileHistory, fromBase, onFromBase, lookup }: ComparePanelProps) {
+export function ComparePanel({ sessionId, base, target, counts, onSelectCommit, onSwap, onClose, onFileHistory, fromBase, onFromBase, lookup, onlyTarget, pulls, nameOf }: ComparePanelProps) {
   const m = useT();
+  // Two tags are most likely two releases: their notes are what is wanted first.
+  const [notes, setNotes] = useState(() => Boolean(nameOf(base.id)?.tag && nameOf(target.id)?.tag));
+  const notesTitle = `${nameOf(base.id)?.name ?? shortHash(base.id)}...${nameOf(target.id)?.name ?? shortHash(target.id)}`;
   // When `base` is an ancestor of `target` it is the common base too: there is nothing to choose.
   const canChoose = counts === null || counts.onlyBase > 0;
   const threeDot = fromBase && canChoose;
   const mergeBase = useMergeBase(sessionId, threeDot ? base.id : null, threeDot ? target.id : null);
   // Unrelated histories have no common base: the trees are compared as they are.
   const diffBase = !threeDot ? base.id : mergeBase.isSuccess ? (mergeBase.data ?? base.id) : null;
-  const details = useCommitDetails(sessionId, diffBase === null ? null : target.id, diffBase);
+  // The release notes need no diff: it is loaded only once the changes are shown.
+  const details = useCommitDetails(sessionId, diffBase === null || notes ? null : target.id, diffBase);
   const baseCommit = threeDot && mergeBase.data ? lookup(mergeBase.data) : null;
   const side = (label: string, commit: CommitSummary) => (
     <>
@@ -79,7 +91,17 @@ export function ComparePanel({ sessionId, base, target, counts, onSelectCommit, 
             </>
           )}
         </dl>
-        {canChoose && (
+        <div className={styles.compareMode}>
+          <span className={styles.seg} role="tablist" aria-label={m.compare.show}>
+            <button type="button" role="tab" aria-selected={!notes} className={!notes ? styles.on : undefined} title={m.compare.changesTitle} onClick={() => setNotes(false)}>
+              {m.compare.changes}
+            </button>
+            <button type="button" role="tab" aria-selected={notes} className={notes ? styles.on : undefined} title={m.compare.notesTitle} onClick={() => setNotes(true)}>
+              {m.compare.notes}
+            </button>
+          </span>
+        </div>
+        {canChoose && !notes && (
           <div className={styles.compareMode}>
             <span className={styles.seg} role="tablist" aria-label={m.compare.mode}>
               <button type="button" role="tab" aria-selected={!fromBase} className={!fromBase ? styles.on : undefined} title={m.compare.directTitle} onClick={() => onFromBase(false)}>
@@ -91,8 +113,8 @@ export function ComparePanel({ sessionId, base, target, counts, onSelectCommit, 
             </span>
           </div>
         )}
-        {threeDot && mergeBase.isPending && <p className={styles.compareCounts}>{m.compare.findingBase}</p>}
-        {threeDot && mergeBase.isSuccess && mergeBase.data === null && <p className={styles.compareCounts}>{m.compare.noBase}</p>}
+        {!notes && threeDot && mergeBase.isPending && <p className={styles.compareCounts}>{m.compare.findingBase}</p>}
+        {!notes && threeDot && mergeBase.isSuccess && mergeBase.data === null && <p className={styles.compareCounts}>{m.compare.noBase}</p>}
         {counts && (
           <p className={styles.compareCounts}>
             {counts.onlyBase === 0 && counts.onlyTarget === 0 ? (
@@ -107,10 +129,17 @@ export function ComparePanel({ sessionId, base, target, counts, onSelectCommit, 
         )}
       </header>
 
-      {mergeBase.isError && <p className={styles.error}>{describeError(mergeBase.error, m)}</p>}
-      {details.isError && <p className={styles.error}>{describeError(details.error, m)}</p>}
-      {details.isPending && diffBase !== null && <p className={styles.empty}>{m.details.loading}</p>}
-      {diffBase !== null && <FileChanges sessionId={sessionId} commitId={target.id} base={diffBase} details={details} onFileHistory={onFileHistory} onSelectCommit={onSelectCommit} />}
+      {notes ? (
+        <ReleaseNotesView commits={onlyTarget} pulls={pulls} title={notesTitle} onSelectCommit={onSelectCommit} />
+      ) : (
+        <>
+          {mergeBase.isError && <p className={styles.error}>{describeError(mergeBase.error, m)}</p>}
+          {details.isError && <p className={styles.error}>{describeError(details.error, m)}</p>}
+          {details.isPending && diffBase !== null && <p className={styles.empty}>{m.details.loading}</p>}
+          {diffBase !== null && <FileChanges sessionId={sessionId} commitId={target.id} base={diffBase} details={details} onFileHistory={onFileHistory} onSelectCommit={onSelectCommit} />}
+        </>
+      )}
     </aside>
   );
 }
+
