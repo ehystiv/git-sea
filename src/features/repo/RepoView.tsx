@@ -13,6 +13,7 @@ import { copyText } from "../../lib/clipboard";
 import { ComparePanel } from "../details/ComparePanel";
 import { commitDetailsQuery } from "../details/useCommitDetails";
 import { DetailsPanel } from "../details/DetailsPanel";
+import { commitsOnlyIn, refName } from "../details/releaseNotes";
 import { useTrackers } from "../details/trackersStore";
 import { FilesPanel } from "../files/FilesPanel";
 import { useWorktreeStatus } from "../details/useWorktree";
@@ -737,6 +738,8 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
     const target = index.commits[index.indexOf(compare.target) ?? -1];
     return base && target ? { base, target } : null;
   }, [compare, index, stream.version]);
+  // What the newer side brings, for the release notes; `range` is computed from `target`.
+  const compareOnlyTarget = useMemo(() => (compare && range ? commitsOnlyIn(index, range.flags) : null), [compare, range, index]);
 
   const insetRight = panelShown ? panelWidth + PANEL_GAP * 2 : 0;
   const drawer = useDrawer(panelShown);
@@ -1150,6 +1153,9 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
                 fromBase={compare?.fromBase ?? false}
                 onFromBase={setFromBase}
                 lookup={(id) => index.commits[index.indexOf(id) ?? -1] ?? null}
+                onlyTarget={compareOnlyTarget}
+                pulls={pulls.data ?? null}
+                nameOf={(id) => refName(index.refs.get(id) ?? [])}
               />
             ) : browse ? (
               <FilesPanel
