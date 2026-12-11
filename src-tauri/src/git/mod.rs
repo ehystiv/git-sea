@@ -5,6 +5,7 @@ pub mod commits;
 pub mod diff;
 pub mod fetch;
 pub mod lfs;
+pub mod line_history;
 pub mod mailmap;
 pub mod notes;
 pub mod reflog;

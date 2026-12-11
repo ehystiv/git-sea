@@ -15,6 +15,7 @@ use crate::git::cleanup::{self, CleanupReport};
 use crate::git::commits::{self, LoadEvent, RefFilter};
 use crate::git::diff::{self, CommitDetails, FileDiff};
 use crate::git::fetch::{FetchState, Fetcher};
+use crate::git::line_history::{self, LineHistory};
 use crate::git::mailmap;
 use crate::git::reflog::{self, ReflogEntry};
 use crate::git::repo::{self, RepoInfo};
@@ -357,6 +358,26 @@ pub async fn blame_file(
         let repo = commits::repo_for_walk(&session.repo);
         blame::blame_file(&repo, &commit_id, &path)
             .map_err(|err| repo::in_partial_clone(&repo, err))
+    })
+    .await
+    .map_err(|err| AppError::Internal(err.to_string()))?
+}
+
+/// The history of lines `start..=end` (1-based) of a file as it is in a commit (`git log -L`).
+#[tauri::command]
+#[specta::specta]
+pub async fn line_history(
+    state: State<'_, AppState>,
+    session_id: String,
+    commit_id: String,
+    path: String,
+    start: u32,
+    end: u32,
+) -> Result<LineHistory, AppError> {
+    let session = state.get(&session_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let repo = session.repo.to_thread_local();
+        line_history::line_history(&repo, &commit_id, &path, start, end)
     })
     .await
     .map_err(|err| AppError::Internal(err.to_string()))?

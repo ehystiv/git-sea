@@ -39,6 +39,8 @@ export const commands = {
 	commitSignature: (sessionId: string, commitId: string) => typedError<CommitSignature, AppError>(__TAURI_INVOKE("commit_signature", { sessionId, commitId })),
 	/**  For every line of a file as it is in a commit, the commit that last changed it. */
 	blameFile: (sessionId: string, commitId: string, path: string) => typedError<FileBlame, AppError>(__TAURI_INVOKE("blame_file", { sessionId, commitId, path })),
+	/**  The history of lines `start..=end` (1-based) of a file as it is in a commit (`git log -L`). */
+	lineHistory: (sessionId: string, commitId: string, path: string, start: number, end: number) => typedError<LineHistory, AppError>(__TAURI_INVOKE("line_history", { sessionId, commitId, path, start, end })),
 	/**  Every file of the tree of a commit, sorted by path, to browse the repository as it was then. */
 	listFiles: (sessionId: string, commitId: string) => typedError<TreeFile[], AppError>(__TAURI_INVOKE("list_files", { sessionId, commitId })),
 	/**  The content of one file as it is in a commit. */
@@ -515,6 +517,23 @@ export type LfsChange = {
 	oldSize: number | null,
 	/**  `None` when the new side is missing or is not an LFS pointer. */
 	newSize: number | null,
+};
+
+/**  One commit that changed the lines. */
+export type LineChange = {
+	commit: BlameCommit,
+	/**
+	 *  The part of the commit's diff that touches the lines; its path is the file's name in that
+	 *  commit (it differs when the file was renamed since).
+	 */
+	diff: FileDiff,
+};
+
+export type LineHistory = {
+	/**  Newest first. */
+	changes: LineChange[],
+	/**  There are older changes that were left out (more than `MAX_COMMITS`, or too much output). */
+	truncated: boolean,
 };
 
 export type LineKind = "Context" | "Add" | "Del";

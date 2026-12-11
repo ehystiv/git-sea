@@ -246,7 +246,7 @@ export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onF
                 <>
                   {blame.isError && <p className={panel.error}>{describeError(blame.error, m)}</p>}
                   {blame.isPending && <p className={panel.empty}>{m.blame.loading}</p>}
-                  {blame.data && commitId !== null && <BlameView blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} links={links} />}
+                  {blame.data && commitId !== null && <BlameView sessionId={sessionId} blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} links={links} />}
                 </>
               ) : (
                 <>

@@ -599,12 +599,21 @@ export const en = {
 
   blame: {
     tab: "Blame",
-    title: "Show the commit that last changed each line",
+    title: "Show the commit that last changed each line; select lines to see their history",
     deleted: "The file was deleted in this commit: there are no lines to blame.",
     loading: "Looking for the commit of each line…",
     tooLarge: "File too large to blame.",
     empty: "The file is empty.",
     renamedFrom: (path: string) => `Then the file was ${path}`,
+  },
+
+  lineHistory: {
+    open: (start: number, end: number) => (start === end ? `History of line ${start}` : `History of lines ${start}–${end}`),
+    back: "Back to the blame",
+    commits: (n: number, count: string) => (n === 1 ? "1 commit" : `${count} commits`),
+    loading: "Looking for the commits that changed these lines…",
+    none: "No commit changed these lines.",
+    truncated: "Older changes are not shown.",
   },
 
   diff: {
