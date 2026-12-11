@@ -596,12 +596,21 @@ export const it: Messages = {
 
   blame: {
     tab: "Blame",
-    title: "Mostra il commit che ha cambiato per ultimo ogni riga",
+    title: "Mostra il commit che ha cambiato per ultimo ogni riga; seleziona delle righe per vederne la storia",
     deleted: "Il file è stato eliminato in questo commit: non ci sono righe da attribuire.",
     loading: "Cerco il commit di ogni riga…",
     tooLarge: "File troppo grande per il blame.",
     empty: "Il file è vuoto.",
     renamedFrom: (path: string) => `Allora il file era ${path}`,
+  },
+
+  lineHistory: {
+    open: (start, end) => (start === end ? `Storia della riga ${start}` : `Storia delle righe ${start}–${end}`),
+    back: "Torna al blame",
+    commits: (n, count) => (n === 1 ? "1 commit" : `${count} commit`),
+    loading: "Cerco i commit che hanno cambiato queste righe…",
+    none: "Nessun commit ha cambiato queste righe.",
+    truncated: "Le modifiche più vecchie non sono mostrate.",
   },
 
   diff: {

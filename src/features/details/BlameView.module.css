@@ -28,4 +28,39 @@
 
   .more { padding: var(--space-3); text-align: center; color: var(--text-3); font-family: var(--font-ui); font-size: 12px; }
   .more button { color: var(--accent-text); }
+
+  /* The button over the gutter that opens the history of the selected lines; takes no room, so the
+     selection does not move when it appears. */
+  .pick { position: sticky; top: 0; left: 0; z-index: 2; height: 0; width: 0; overflow: visible; }
+  .pick button {
+    position: absolute; top: 6px; left: 8px; white-space: nowrap;
+    padding: 2px var(--space-2); border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--accent-text); font: 500 11.5px/18px var(--font-ui);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  }
+  .pick button:hover { background: var(--accent-soft); }
+
+  .history { min-width: max-content; font-family: var(--font-ui); font-size: 12px; }
+  .historyHead {
+    position: sticky; top: 0; left: 0; z-index: 2; width: max-content; min-width: 100%;
+    display: flex; align-items: center; gap: var(--space-3); padding: 6px var(--space-3);
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .back { color: var(--accent-text); }
+  .back:hover { text-decoration: underline; }
+  .historyTitle { font-weight: 600; color: var(--text); }
+
+  .change + .change { border-top: 1px solid var(--border); }
+  .changeHead {
+    position: sticky; left: 0; display: flex; align-items: center; gap: var(--space-2); max-width: 100%;
+    padding: 6px var(--space-3); color: var(--text-2); text-align: left; font: inherit;
+  }
+  .changeHead:hover .summary { text-decoration: underline; }
+  .changeHead code { color: var(--accent-text); font: 11.5px var(--font-mono); flex: none; }
+  .summary { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .counts { display: flex; gap: 4px; flex: none; font: 11px var(--font-mono); }
+  .added { color: var(--add); }
+  .removed { color: var(--danger); }
+  .changeHead .who { flex: 0 1 auto; white-space: nowrap; }
+  .renamed { padding: 0 var(--space-3) 4px; color: var(--text-3); font-size: 11px; }
 }

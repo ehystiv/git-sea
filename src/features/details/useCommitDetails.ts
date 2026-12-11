@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { commands, type CommitDetails, type CommitSignature, type FileBlame, type FileChange, type FileDiff } from "../../lib/bindings";
+import { commands, type CommitDetails, type CommitSignature, type FileBlame, type FileChange, type FileDiff, type LineHistory } from "../../lib/bindings";
 import { CommandError } from "../../lib/errors";
+import type { LineRange } from "./lineRange";
 
 // Commits never change, so what the backend says about one stays valid for the whole session.
 const IMMUTABLE = { staleTime: Infinity, gcTime: 10 * 60_000, retry: false } as const;
@@ -59,6 +60,20 @@ export function useBlame(sessionId: string, commitId: string | null, path: strin
     ...IMMUTABLE,
     queryFn: async () => {
       const result = await commands.blameFile(sessionId, commitId ?? "", path ?? "");
+      if (result.status === "error") throw new CommandError(result.error);
+      return result.data;
+    },
+  });
+}
+
+/** The commits that changed lines `range.start..range.end` (from 1) of `path` as it is in the commit. */
+export function useLineHistory(sessionId: string, commitId: string | null, path: string | null, range: LineRange | null) {
+  return useQuery<LineHistory, CommandError>({
+    queryKey: ["line-history", sessionId, commitId, path, range?.start, range?.end],
+    enabled: commitId !== null && path !== null && range !== null,
+    ...IMMUTABLE,
+    queryFn: async () => {
+      const result = await commands.lineHistory(sessionId, commitId ?? "", path ?? "", range?.start ?? 1, range?.end ?? 1);
       if (result.status === "error") throw new CommandError(result.error);
       return result.data;
     },

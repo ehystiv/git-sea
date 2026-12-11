@@ -270,6 +270,27 @@ let shellInstalled = false;
         const commits = [...new Map(picked.map((c) => [c.id, { id: c.id, summary: c.summary, author: c.author, time: c.time }])).values()];
         return { path: args.path, binary: false, tooLarge: false, lines, hunks, commits };
       }
+      case "line_history": {
+        // The last commits of the dump, each changing one of the picked lines.
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const start = Number(args.start);
+        const changes = dump.commits.slice(-3).reverse().map((c, n) => ({
+          commit: { id: c.id, summary: c.summary, author: c.author, time: c.time },
+          diff: {
+            path: n === 2 ? "src/old-app.ts" : args.path,
+            binary: false,
+            tooLarge: false,
+            truncated: false,
+            lfs: null,
+            hunks: [{ oldStart: start, oldLines: 2, newStart: start, newLines: 2, lines: [
+              { kind: "Del", oldNo: start, newNo: null, text: `export const value${start} = ${start - n};` },
+              { kind: "Add", oldNo: null, newNo: start, text: `export const value${start} = ${start} * 2;` },
+              { kind: "Context", oldNo: start + 1, newNo: start + 1, text: `export const value${start + 1} = ${start + 1} * 2;` },
+            ] }],
+          },
+        }));
+        return { changes, truncated: false };
+      }
       case "ci_overview":
         return ci.overview;
       case "ci_runs":
