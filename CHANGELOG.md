@@ -2,6 +2,15 @@
 
 Every release of git-sea, generated from the commit messages.
 
+## 0.8.0 (2026-12-12)
+
+### Features
+
+- **details:** Show whether a commit is signed (GPG, SSH, X.509) (#45)
+- **details:** Release notes between two tags in the comparison (#46)
+- **details:** History of a range of lines from the blame (#47)
+- **graph:** First-parent view with merges that open (#50)
+
 ## 0.7.0 (2026-12-08)
 
 ### Features
