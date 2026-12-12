@@ -23,7 +23,8 @@ import type { CiScene } from "../graph/ciDraw";
 import type { WorktreeMarker } from "../graph/draw";
 import { GraphCanvas, type GraphCanvasHandle } from "../graph/GraphCanvas";
 import { divergence, divergenceEmphasis } from "../graph/range";
-import { useCompressedIndex } from "../graph/useCompressedIndex";
+import { firstParentIndex } from "../graph/firstParent";
+import { useCompressedIndex, useProjectedIndex } from "../graph/useCompressedIndex";
 import { usePalette, usePaletteSource } from "../palette/paletteStore";
 import { pullBadges } from "../pulls/pulls";
 import { usePullRequests } from "../pulls/usePullRequests";
@@ -163,8 +164,13 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
   const typeColors = useTypeColors((s) => s.enabled);
   const toggleTypeColors = useTypeColors((s) => s.toggle);
   const compressed = useCompressedIndex(index, stream.version, mode === "topology");
-  const canvasIndex = mode === "topology" ? compressed.index : index;
-  const canvasVersion = mode === "topology" ? compressed.version : stream.version;
+  const [firstParent, setFirstParent] = useState(false);
+  const firstParentShown = mode === "graph" && firstParent;
+  const parentsOnly = useProjectedIndex(index, stream.version, firstParentShown, firstParentIndex);
+  /** The projection the canvas draws instead of the whole history, if any. */
+  const projection = mode === "topology" ? compressed : firstParentShown ? parentsOnly : null;
+  const canvasIndex = projection?.index ?? index;
+  const canvasVersion = projection?.version ?? stream.version;
   const queryClient = useQueryClient();
   const search = useSearch(repo.sessionId, index, stream.version, searchOpen ? searchText : "");
 
@@ -529,9 +535,9 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
 
   // ---- search, ancestors and filter ------------------------------------------------------
 
-  /** The index the current view draws: the compressed one in topology, else the full one. */
-  const viewIndex = mode === "topology" ? compressed.index : index;
-  const viewVersion = mode === "topology" ? compressed.version : stream.version;
+  /** The index the current view draws: a projection in topology and first parent, else the full one. */
+  const viewIndex = canvasIndex;
+  const viewVersion = canvasVersion;
   // With the ancestors on, a search looks only in the history of one commit: the one selected
   // when the search started or the ancestors were turned on. It stays put while stepping through
   // the results moves the selection.
@@ -664,7 +670,8 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
     zoomIn: () => graphRef.current?.zoomIn(),
     zoomOut: () => graphRef.current?.zoomOut(),
     fit: () => graphRef.current?.fit(),
-    collapseAll: compressed.collapseAll,
+    collapseAll: () => projection?.collapseAll(),
+    toggleFirstParent: () => setFirstParent((on) => !on),
     selectCommit: selectById,
     toggleFilter,
     showOnly: (ref) => setBranchFilter([ref]),
@@ -707,7 +714,8 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
         selectionBookmarked: selected !== null && bookmarkSet.has(selected.id),
         canGoBack: historyMoves.back,
         canGoForward: historyMoves.forward,
-        canCollapse: mode === "topology" && compressed.expandedCount > 0,
+        canCollapse: (projection?.expandedCount ?? 0) > 0,
+        firstParent,
         branchFilter,
         ci: ciCommands,
       },
@@ -862,11 +870,11 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
           </button>
         </div>
 
-        {mode === "topology" && (
+        {projection && (
           <span className={styles.meta}>
-            {m.repo.nodes(formatCount(canvasIndex.length))}
-            {compressed.expandedCount > 0 && (
-              <button type="button" className={styles.link} onClick={compressed.collapseAll}>
+            {mode === "topology" ? m.repo.nodes(formatCount(canvasIndex.length)) : m.repo.firstParentCount(formatCount(canvasIndex.length))}
+            {projection.expandedCount > 0 && (
+              <button type="button" className={styles.link} onClick={projection.collapseAll}>
                 {m.repo.collapseAll}
               </button>
             )}
@@ -956,6 +964,21 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
               <path d="M21 12c-2.5 3.5-6 5-9.5 5S7 15 6 12c1-3 2.5-5 5.5-5s7 1.5 9.5 5z" />
               <path d="M6 12 2 8.5v7z" />
               <circle cx="16.5" cy="11" r="0.8" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+        )}
+        {mode === "graph" && (
+          <button
+            type="button"
+            className={`${styles.iconButton} ${firstParent ? styles.active : ""}`}
+            aria-label={m.repo.firstParent}
+            aria-pressed={firstParent}
+            title={firstParent ? m.repo.firstParentOff : m.repo.firstParentOn}
+            onClick={() => setFirstParent((on) => !on)}
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 12h5M17 12h5" />
+              <circle cx="12" cy="12" r="4" />
             </svg>
           </button>
         )}
@@ -1065,8 +1088,8 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
               onClickCommit={showCommitDetails}
               onCompare={compareWithCommit}
               onContextMenu={openMenu}
-              onExpandGroup={mode === "topology" ? compressed.expand : undefined}
-              onCollapseGroup={mode === "topology" ? compressed.collapse : undefined}
+              onExpandGroup={projection?.expand}
+              onCollapseGroup={projection?.collapse}
               worktree={worktreeMarker}
               bookmarks={bookmarkSet}
               colorByType={typeColors}

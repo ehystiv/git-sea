@@ -61,6 +61,8 @@ export interface RepoCommandState {
   canGoBack: boolean;
   canGoForward: boolean;
   canCollapse: boolean;
+  /** The graph shows only the first-parent chain. */
+  firstParent: boolean;
   branchFilter: RefFilter[] | null;
   ci: {
     workflows: CiWorkflow[];
@@ -79,6 +81,7 @@ export interface RepoCommandActions {
   toggleFlow: () => void;
   toggleSea: () => void;
   toggleTypeColors: () => void;
+  toggleFirstParent: () => void;
   /** Opens the search with this text, in the current view. */
   searchFor: (text: string) => void;
   toggleAncestors: () => void;
@@ -116,7 +119,7 @@ export interface RepoCommandActions {
 
 /** What the active repository offers to the command palette. Null for a tab in the background. */
 export function useRepoCommands(active: boolean, state: RepoCommandState, actions: RepoCommandActions): PaletteSource | null {
-  const { index, version, mode, panelOpen, sidebarCollapsed, flow, sea, typeColors, ancestors, hasSelection, comparing, browsing, divergences, divergenceOf, bookmarks, selectionBookmarked, canGoBack, canGoForward, canCollapse, branchFilter, ci } = state;
+  const { index, version, mode, panelOpen, sidebarCollapsed, flow, sea, typeColors, ancestors, hasSelection, comparing, browsing, divergences, divergenceOf, bookmarks, selectionBookmarked, canGoBack, canGoForward, canCollapse, firstParent, branchFilter, ci } = state;
   const m = useT();
 
   return useMemo(() => {
@@ -141,6 +144,9 @@ export function useRepoCommands(active: boolean, state: RepoCommandState, action
       if (mode !== "timeline") {
         add({ id: "type-colors", title: typeColors ? m.commands.colorByBranch : m.commands.colorByType, keywords: "colori colors tipo type conventional commits feat fix nodi nodes", run: actions.toggleTypeColors }, g.view);
       }
+      if (mode === "graph") {
+        add({ id: "first-parent", title: firstParent ? m.commands.showAllHistory : m.commands.showFirstParent, keywords: "first parent primo genitore merge catena chain mainline trunk", run: actions.toggleFirstParent }, g.view);
+      }
       add({ id: "export:png", title: m.commands.exportPng, keywords: "esporta export png immagine image salva save screenshot", run: actions.exportPng }, g.view);
       add({ id: "export:copy", title: m.commands.copyImage, keywords: "copia copy immagine image appunti clipboard screenshot", run: actions.copyImage }, g.view);
       if (mode === "graph" || mode === "topology") {
@@ -150,7 +156,7 @@ export function useRepoCommands(active: boolean, state: RepoCommandState, action
       add({ id: "zoom-in", title: m.commands.zoomIn, shortcut: modShortcut("+"), keywords: "zoom in ingrandisci", run: actions.zoomIn }, g.view);
       add({ id: "zoom-out", title: m.commands.zoomOut, shortcut: modShortcut("−"), keywords: "zoom out riduci", run: actions.zoomOut }, g.view);
     }
-    if (canCollapse) add({ id: "collapse", title: m.commands.collapseChains, keywords: "comprimi topologia collapse topology", run: actions.collapseAll }, g.view);
+    if (canCollapse) add({ id: "collapse", title: m.commands.collapseChains, keywords: "comprimi topologia collapse topology merge primo genitore first parent", run: actions.collapseAll }, g.view);
 
     for (const type of COMMON_TYPES) {
       add({ id: `type:${type}`, title: m.commands.onlyType(type), detail: `type:${type}`, keywords: "tipo type conventional commits filtro filter", run: () => actions.searchFor(`type:${type}`) }, g.navigation);
@@ -252,5 +258,5 @@ export function useRepoCommands(active: boolean, state: RepoCommandState, action
 
     return { commands, search };
     // `version` is what tells us the (mutable) index changed.
-  }, [m, active, index, version, mode, panelOpen, sidebarCollapsed, flow, sea, typeColors, ancestors, hasSelection, comparing, browsing, divergences, divergenceOf, bookmarks, selectionBookmarked, canGoBack, canGoForward, canCollapse, branchFilter, ci, actions]);
+  }, [m, active, index, version, mode, panelOpen, sidebarCollapsed, flow, sea, typeColors, ancestors, hasSelection, comparing, browsing, divergences, divergenceOf, bookmarks, selectionBookmarked, canGoBack, canGoForward, canCollapse, firstParent, branchFilter, ci, actions]);
 }

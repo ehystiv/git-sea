@@ -29,9 +29,9 @@ export interface GraphCallbacks {
   onCompare?: (index: number) => void;
   /** Right-click on a commit; `x` and `y` are in the window (client coordinates). */
   onContextMenu?: (index: number, x: number, y: number) => void;
-  /** A node standing for several commits was clicked; the argument is its newest commit's id. */
+  /** A node standing for several commits was clicked; the argument is its newest commit's id. In the first-parent view, a merge whose commits are hidden was clicked. */
   onExpandGroup?: (id: string) => void;
-  /** An already selected commit inside an opened run was clicked; the argument is the run's newest commit's id. */
+  /** An already selected commit inside an opened run (or opened merge) was clicked; the argument is the run's newest commit's id (or the merge's). */
   onCollapseGroup?: (id: string) => void;
   /** The badge of local changes was clicked. */
   onOpenWorktree?: () => void;
@@ -778,6 +778,11 @@ export class GraphController {
       return;
     }
     if (hit !== null) this.callbacks.onClickCommit?.(hit);
+    // First-parent view: a merge opens the commits it brought in, and is still selected.
+    if (this.index.folded.has(commit.id)) {
+      this.callbacks.onExpandGroup?.(commit.id);
+      return;
+    }
     if (wasSelected) {
       // A second click on a commit of an opened run closes the run again.
       const run = this.index.openRuns.get(commit.id);

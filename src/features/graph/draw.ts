@@ -515,7 +515,7 @@ function drawNode(ctx: Ctx, scene: Scene, r: number, cx: number, cy: number): vo
 
   ctx.globalAlpha = (nodes && !nodes[r] ? DIM_ALPHA : 1) * morphAlpha(scene, r);
   const leftRadius = hasChildren ? radius : size / 2;
-  if (group && z >= LOD_TILE) drawStack(ctx, palette, color, left, top, size, z, radius);
+  if ((group || index.folded.has(commit.id)) && z >= LOD_TILE) drawStack(ctx, palette, color, left, top, size, z, radius);
   ctx.beginPath();
   ctx.roundRect(left, top, size, size, [leftRadius, radius, radius, leftRadius]);
   ctx.fillStyle = palette.node;
@@ -552,6 +552,22 @@ function drawNode(ctx: Ctx, scene: Scene, r: number, cx: number, cy: number): vo
   else drawIcon(ctx, palette, described.kind, row.color, cx, cy, z);
   drawLabel(ctx, scene, r, described, cx, cy + size / 2 + 8 * z);
   drawBadges(ctx, scene, index.refs.get(commit.id), scene.pulls.get(commit.id), row.color, cx, top - 8 * z);
+  const folded = index.folded.get(commit.id);
+  if (folded !== undefined) drawFolded(ctx, palette, folded, left - 14 * z, top - 14 * z, z);
+}
+
+/** How many commits a merge of the first-parent view hides, beside its stack. */
+function drawFolded(ctx: Ctx, palette: Palette, count: number, x: number, y: number, z: number): void {
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  ctx.font = `600 ${11 * z}px ${palette.fontMono}`;
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 4 * z;
+  ctx.strokeStyle = palette.canvas;
+  ctx.fillStyle = palette.text3;
+  const text = `+${compactCount(count)}`;
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
 }
 
 /** Rings spreading on the water from the node that was just clicked, in its branch's colour. */

@@ -35,8 +35,10 @@ export class GraphIndex {
   groups = new Map<number, CommitGroup>();
   /** Compressed view only: id of a commit hidden inside a node -> column of that node. */
   aliases = new Map<string, number>();
-  /** Compressed view only: id of a commit in a run that was opened -> id of that run's newest commit. */
+  /** Compressed and first-parent views: id of a commit in a run (or merge) that was opened -> id of that run's newest commit (or of the merge). */
   openRuns = new Map<string, string>();
+  /** First-parent view only: id of a merge whose commits are hidden -> how many commits it brought in. */
+  folded = new Map<string, number>();
 
   private idToIndex = new Map<string, number>();
   private childrenOf = new Map<string, number[]>();
@@ -50,6 +52,7 @@ export class GraphIndex {
     this.groups = new Map();
     this.aliases = new Map();
     this.openRuns = new Map();
+    this.folded = new Map();
     this.idToIndex = new Map();
     this.childrenOf = new Map();
   }
@@ -85,6 +88,7 @@ export class GraphIndex {
     this.groups = other.groups;
     this.aliases = other.aliases;
     this.openRuns = other.openRuns;
+    this.folded = other.folded;
     this.idToIndex = other.idToIndex;
     this.childrenOf = other.childrenOf;
   }
