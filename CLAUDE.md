@@ -38,6 +38,7 @@ The Rust integration tests build fixture repositories by running the shell scrip
 **Frontend views are projections of `GraphIndex`.** `useCommitStream` collects the streamed rows into a mutable `GraphIndex` (`src/features/graph/GraphIndex.ts`) and bumps a `version` number on each change. The views read from this index:
 - graph canvas (`features/graph/`): x = topological column, y = lane
 - compressed topology (`compress.ts`): folds linear runs into single nodes
+- first-parent view (`firstParent.ts`): only the first-parent chain of HEAD, with its own lanes (`lanes.ts`, the backend's lane rules in TypeScript); each merge hides the commits it brought in until it is opened
 - timeline (`features/timeline/layout.ts`)
 - minimap
 - statistics (`features/stats/`): DOM and SVG, not canvas; pure counts in `stats.ts`, hotspots in `hotspots.ts` from the files each commit changed (`file_activity`, `git/activity.rs`, kept per session; lines added and removed only when asked for, being much slower)
