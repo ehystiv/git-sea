@@ -33,6 +33,10 @@
     --del-bg: rgb(201 58 74 / 0.09);
     --add-word: rgb(26 127 75 / 0.22);
     --del-word: rgb(201 58 74 / 0.2);
+    /* Moved lines in a diff. */
+    --move: #1f6fb2;
+    --move-bg: rgb(31 111 178 / 0.09);
+    --move-tag-bg: rgb(31 111 178 / 0.14);
 
     /* Shiki "css-variables" theme: syntax colours follow the app theme */
     --shiki-foreground: #1a1a22;
@@ -94,6 +98,9 @@
     --del-bg: rgb(255 122 134 / 0.11);
     --add-word: rgb(76 195 138 / 0.28);
     --del-word: rgb(255 122 134 / 0.26);
+    --move: #6cb4f0;
+    --move-bg: rgb(108 180 240 / 0.1);
+    --move-tag-bg: rgb(108 180 240 / 0.18);
 
     --shiki-foreground: #ececf2;
     --shiki-token-constant: #f2b072;

@@ -17,6 +17,7 @@ use crate::git::diff::{self, CommitDetails, FileDiff};
 use crate::git::fetch::{FetchState, Fetcher};
 use crate::git::line_history::{self, LineHistory};
 use crate::git::mailmap;
+use crate::git::moved::{self, FileMoves};
 use crate::git::reflog::{self, ReflogEntry};
 use crate::git::repo::{self, RepoInfo};
 use crate::git::search::{self, SearchField, SearchResult};
@@ -339,6 +340,26 @@ pub async fn file_diff(
             base.as_deref(),
         )
         .map_err(|err| repo::in_partial_clone(&repo, err))
+    })
+    .await
+    .map_err(|err| AppError::Internal(err.to_string()))?
+}
+
+/// The lines that a commit moved instead of removing and adding them, in all its files, compared
+/// with its first parent or with `base` when given.
+#[tauri::command]
+#[specta::specta]
+pub async fn moved_lines(
+    state: State<'_, AppState>,
+    session_id: String,
+    commit_id: String,
+    base: Option<String>,
+) -> Result<Vec<FileMoves>, AppError> {
+    let session = state.get(&session_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let repo = session.repo.to_thread_local();
+        moved::commit_moves(&repo, &commit_id, base.as_deref())
+            .map_err(|err| repo::in_partial_clone(&repo, err))
     })
     .await
     .map_err(|err| AppError::Internal(err.to_string()))?

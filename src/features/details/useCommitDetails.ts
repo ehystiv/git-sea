@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { commands, type CommitDetails, type CommitSignature, type FileBlame, type FileChange, type FileDiff, type LineHistory } from "../../lib/bindings";
+import { commands, type CommitDetails, type CommitSignature, type FileBlame, type FileMoves, type FileChange, type FileDiff, type LineHistory } from "../../lib/bindings";
 import { CommandError } from "../../lib/errors";
 import type { LineRange } from "./lineRange";
 
@@ -46,6 +46,20 @@ export function useFileDiff(sessionId: string, commitId: string | null, file: Fi
     ...IMMUTABLE,
     queryFn: async () => {
       const result = await commands.fileDiff(sessionId, commitId ?? "", file?.path ?? "", file?.oldPath ?? null, base);
+      if (result.status === "error") throw new CommandError(result.error);
+      return result.data;
+    },
+  });
+}
+
+/** The lines that the commit moved instead of removing and adding them, in all its files. */
+export function useMovedLines(sessionId: string, commitId: string | null, base: string | null = null) {
+  return useQuery<FileMoves[], CommandError>({
+    queryKey: ["moved-lines", sessionId, commitId, base],
+    enabled: commitId !== null,
+    ...IMMUTABLE,
+    queryFn: async () => {
+      const result = await commands.movedLines(sessionId, commitId ?? "", base);
       if (result.status === "error") throw new CommandError(result.error);
       return result.data;
     },

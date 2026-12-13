@@ -16,7 +16,8 @@ import { DiffView, type DiffMode } from "./DiffView";
 import { FileList } from "./FileList";
 import { linkify, type LinkRules } from "./messageLinks";
 import { describeSignature, type SignatureView } from "./signature";
-import { useBlame, useCommitDetails, useCommitSignature, useFileDiff } from "./useCommitDetails";
+import { useBlame, useCommitDetails, useCommitSignature, useFileDiff, useMovedLines } from "./useCommitDetails";
+import { moveMarks } from "./moves";
 import type { UseQueryResult } from "@tanstack/react-query";
 import styles from "./DetailsPanel.module.css";
 
@@ -357,6 +358,9 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
   const blaming = view === "blame" && canBlame;
   const diff = useFileDiff(sessionId, commitId, blaming ? null : file, base);
   const blame = useBlame(sessionId, blaming ? commitId : null, blaming ? (file?.path ?? null) : null);
+  // Moves span files, so they are found once for the whole change; a failure just leaves them out.
+  const moved = useMovedLines(sessionId, details.data ? commitId : null, base);
+  const moves = useMemo(() => (file ? moveMarks(moved.data, file.path) : null), [moved.data, file]);
   const mode: DiffMode = view === "split" ? "split" : "unified";
   // A deleted file has no page at the commit that deleted it.
   const links = usePermalinks(web, commitId, file !== null && canBlame ? file.path : null);
@@ -430,7 +434,7 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
               <>
                 {diff.isError && <p className={styles.error}>{describeError(diff.error, m)}</p>}
                 {diff.isPending && <p className={styles.empty}>{m.details.loadingDiff}</p>}
-                {diff.data && <DiffView diff={diff.data} mode={mode} />}
+                {diff.data && <DiffView diff={diff.data} mode={mode} moves={moves} />}
               </>
             )}
           </div>

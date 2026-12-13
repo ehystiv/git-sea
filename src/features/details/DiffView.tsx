@@ -5,6 +5,7 @@ import { formatCount } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { hunkHeader, lfsNote, limitHunks, splitRows, totalLines } from "./diffModel";
 import { highlightHunks, type HunkTokens } from "./highlight";
+import { moveLabel, moveOf, type MoveMarks } from "./moves";
 import { intralineRanges, markPieces, type Range } from "./wordDiff";
 import styles from "./DiffView.module.css";
 
@@ -53,7 +54,16 @@ function Code({ text, tokens, marks }: { text: string; tokens?: ThemedToken[]; m
 
 const SIGN: Record<DiffLine["kind"], string> = { Context: " ", Add: "+", Del: "−" };
 
-export function DiffView({ diff, mode }: { diff: FileDiff; mode: DiffMode }) {
+/** Where a moved line went or came from: a tag on the first line of its block, a tooltip on the others. */
+function MoveTag({ label, first }: { label: string; first: boolean }) {
+  return first ? <span className={styles.moveTag}>{label}</span> : null;
+}
+
+/**
+ * The diff of one file. `moves` marks the lines that the change moved (inside the file or to and
+ * from other files) instead of removing and adding them.
+ */
+export function DiffView({ diff, mode, moves = null }: { diff: FileDiff; mode: DiffMode; moves?: MoveMarks | null }) {
   const m = useT();
   const [showAll, setShowAll] = useState(false);
   const [tokens, setTokens] = useState<HunkTokens | null>(null);
@@ -90,20 +100,25 @@ export function DiffView({ diff, mode }: { diff: FileDiff; mode: DiffMode }) {
         <section key={h} className={styles.hunk}>
           <div className={styles.hunkHeader}>{hunkHeader(hunk)}</div>
           {mode === "unified"
-            ? hunk.lines.map((line, i) => (
-                <div key={i} className={`${styles.row} ${styles[line.kind]}`}>
-                  <span className={styles.no}>{line.oldNo ?? ""}</span>
-                  <span className={styles.no}>{line.newNo ?? ""}</span>
-                  <span className={styles.code}>
-                    <b className={styles.sign}>{SIGN[line.kind]}</b>
-                    <Code text={line.text} tokens={tokens?.[h]?.[i]} marks={marks[h]?.[i]} />
-                  </span>
-                </div>
-              ))
+            ? hunk.lines.map((line, i) => {
+                const move = moveOf(line, moves);
+                const label = move ? moveLabel(line.kind, move, diff.path, m) : undefined;
+                return (
+                  <div key={i} className={`${styles.row} ${styles[line.kind]} ${move ? styles.moved : ""}`} title={label}>
+                    <span className={styles.no}>{line.oldNo ?? ""}</span>
+                    <span className={styles.no}>{line.newNo ?? ""}</span>
+                    <span className={styles.code}>
+                      <b className={styles.sign}>{SIGN[line.kind]}</b>
+                      <Code text={line.text} tokens={tokens?.[h]?.[i]} marks={move ? undefined : marks[h]?.[i]} />
+                      {move && label && <MoveTag label={label} first={move.blockStart} />}
+                    </span>
+                  </div>
+                );
+              })
             : splitRows(hunk).map((row, i) => (
                 <div key={i} className={styles.splitRow}>
-                  <SplitSide line={row.left} tokens={row.leftAt === null ? undefined : tokens?.[h]?.[row.leftAt]} marks={row.leftAt === null ? undefined : marks[h]?.[row.leftAt]} side="old" />
-                  <SplitSide line={row.right} tokens={row.rightAt === null ? undefined : tokens?.[h]?.[row.rightAt]} marks={row.rightAt === null ? undefined : marks[h]?.[row.rightAt]} side="new" />
+                  <SplitSide line={row.left} tokens={row.leftAt === null ? undefined : tokens?.[h]?.[row.leftAt]} marks={row.leftAt === null ? undefined : marks[h]?.[row.leftAt]} side="old" moves={moves} path={diff.path} />
+                  <SplitSide line={row.right} tokens={row.rightAt === null ? undefined : tokens?.[h]?.[row.rightAt]} marks={row.rightAt === null ? undefined : marks[h]?.[row.rightAt]} side="new" moves={moves} path={diff.path} />
                 </div>
               ))}
         </section>
@@ -124,14 +139,27 @@ export function DiffView({ diff, mode }: { diff: FileDiff; mode: DiffMode }) {
   );
 }
 
-function SplitSide({ line, tokens, marks, side }: { line: DiffLine | null; tokens?: ThemedToken[]; marks?: Range[]; side: "old" | "new" }) {
+interface SplitSideProps {
+  line: DiffLine | null;
+  tokens?: ThemedToken[];
+  marks?: Range[];
+  side: "old" | "new";
+  moves: MoveMarks | null;
+  path: string;
+}
+
+function SplitSide({ line, tokens, marks, side, moves, path }: SplitSideProps) {
+  const m = useT();
   if (!line) return <div className={`${styles.half} ${styles.empty}`} />;
   const kind = line.kind === "Context" ? "Context" : side === "old" ? "Del" : "Add";
+  const move = moveOf(line, moves);
+  const label = move ? moveLabel(line.kind, move, path, m) : undefined;
   return (
-    <div className={`${styles.half} ${styles[kind]}`}>
+    <div className={`${styles.half} ${styles[kind]} ${move ? styles.moved : ""}`} title={label}>
       <span className={styles.no}>{(side === "old" ? line.oldNo : line.newNo) ?? ""}</span>
       <span className={styles.code}>
-        <Code text={line.text} tokens={tokens} marks={marks} />
+        <Code text={line.text} tokens={tokens} marks={move ? undefined : marks} />
+        {move && label && <MoveTag label={label} first={move.blockStart} />}
       </span>
     </div>
   );

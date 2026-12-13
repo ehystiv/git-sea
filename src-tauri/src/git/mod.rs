@@ -7,6 +7,7 @@ pub mod fetch;
 pub mod lfs;
 pub mod line_history;
 pub mod mailmap;
+pub mod moved;
 pub mod notes;
 pub mod reflog;
 pub mod repo;

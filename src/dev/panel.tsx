@@ -26,6 +26,7 @@ const dump = (await (await fetch("/dev-data/commit.json")).json()) as Dump;
     if (command === "commit_details") return dump.details;
     if (command === "commit_signature") return { kind: null, status: "Unsigned", signer: null, key: null };
     if (command === "file_diff") return dump.diffs[args.path ?? ""];
+    if (command === "moved_lines") return [];
     throw new Error(`unexpected command ${command}`);
   },
 };

@@ -25,6 +25,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::replay_commits,
         commands::commit_details,
         commands::file_diff,
+        commands::moved_lines,
         commands::merge_base,
         commands::commit_signature,
         commands::blame_file,

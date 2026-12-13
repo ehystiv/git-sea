@@ -168,7 +168,7 @@ fn first_parent_tree<'repo>(
 }
 
 /// The tree to compare `commit` with: `base`'s when given, else the first parent's.
-fn base_tree<'repo>(
+pub(crate) fn base_tree<'repo>(
     repo: &'repo gix::Repository,
     commit: &gix::Commit<'repo>,
     base: Option<&str>,
@@ -241,7 +241,7 @@ pub fn commit_details(
 }
 
 /// The non-tree changes, ordered by path, matching the order of the `files` list.
-fn sorted_changes(changes: &[ChangeDetached]) -> Vec<&ChangeDetached> {
+pub(crate) fn sorted_changes(changes: &[ChangeDetached]) -> Vec<&ChangeDetached> {
     let mut list: Vec<&ChangeDetached> = changes
         .iter()
         .filter(|c| file_change(c).is_some())
@@ -259,7 +259,7 @@ fn location(change: &ChangeDetached) -> &[u8] {
     }
 }
 
-fn file_change(change: &ChangeDetached) -> Option<FileChange> {
+pub(crate) fn file_change(change: &ChangeDetached) -> Option<FileChange> {
     let (path, old_path, status, mode, is_tree) = match change {
         ChangeDetached::Addition {
             location,
@@ -328,6 +328,16 @@ pub(crate) fn line_stats(
     repo: &gix::Repository,
     change: &ChangeDetached,
 ) -> Option<(u32, u32, bool)> {
+    let (old, new) = change_blobs(repo, change)?;
+    content_stats(&old, &new)
+}
+
+/// The old and new contents of one change (empty for a missing side), or `None` when a blob
+/// can't be read.
+pub(crate) fn change_blobs(
+    repo: &gix::Repository,
+    change: &ChangeDetached,
+) -> Option<(Vec<u8>, Vec<u8>)> {
     let (old_id, new_id) = match change {
         ChangeDetached::Addition { id, .. } => (None, Some(*id)),
         ChangeDetached::Deletion { id, .. } => (Some(*id), None),
@@ -342,7 +352,7 @@ pub(crate) fn line_stats(
     let new = new_id
         .map(|id| repo.find_object(id).ok().map(|o| o.data.clone()))
         .unwrap_or(Some(Vec::new()))?;
-    content_stats(&old, &new)
+    Some((old, new))
 }
 
 /// (additions, deletions, is_binary) between two contents, or `None` when one is too big.

@@ -21,6 +21,11 @@
   /* Changed words inside a modified line. */
   .Add .changed { background: var(--add-word); border-radius: 2px; }
   .Del .changed { background: var(--del-word); border-radius: 2px; }
+  /* Lines the change moved rather than removed and added (like `git diff --color-moved`). */
+  .moved.Add, .moved.Del { background: var(--move-bg); }
+  .moved.Add .code, .moved.Del .code { box-shadow: inset 2px 0 0 var(--move); }
+  .moved .sign { color: var(--move); }
+  .moveTag { margin-left: var(--space-3); padding: 0 6px; border-radius: 4px; background: var(--move-tag-bg); color: var(--move); font: 10.5px/16px var(--font-ui); vertical-align: 1px; user-select: none; }
   .empty { background: var(--subtle); opacity: 0.5; }
 
   .more { padding: var(--space-3); text-align: center; color: var(--text-3); font-family: var(--font-ui); font-size: 12px; }

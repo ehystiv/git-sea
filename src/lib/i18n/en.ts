@@ -631,6 +631,8 @@ export const en = {
     lfs: (size: string) => `Git LFS file, ${size}: no preview.`,
     lfsChanged: (from: string, to: string) => `Git LFS file, from ${from} to ${to}: no preview.`,
     noChanges: "No differences in the content.",
+    movedTo: (line: number, path: string | null) => (path ? `Moved to ${path}, line ${line}` : `Moved to line ${line}`),
+    movedFrom: (line: number, path: string | null) => (path ? `Moved from ${path}, line ${line}` : `Moved from line ${line}`),
   },
 
   menu: {
