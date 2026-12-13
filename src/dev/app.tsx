@@ -23,6 +23,8 @@ interface Dump {
 const name = new URLSearchParams(location.search).get("data") ?? "merges";
 const dump = (await (await fetch(`/dev-data/${name}.json`)).json()) as Dump;
 const callbacks = new Map<number, (message: unknown) => void>();
+/** A function that the fake diffs move a few lines down, to show moved lines. */
+const TOTAL = ["function total(items) {", "  return items.reduce((sum, item) => sum + item.price, 0);", "}"];
 let nextCallback = 1;
 
 /** Commits reachable from the refs of the filter (or from one commit), in walk order. */
@@ -254,13 +256,22 @@ let shellInstalled = false;
           tooLarge: false,
           truncated: false,
           lfs: null,
-          hunks: [{ oldStart: 1, oldLines: 2, newStart: 1, newLines: 3, lines: [
+          hunks: [{ oldStart: 1, oldLines: 5, newStart: 1, newLines: 6, lines: [
             { kind: "Context", oldNo: 1, newNo: 1, text: "const a = 1;" },
-            { kind: "Del", oldNo: 2, newNo: null, text: "const b = 2;" },
+            ...TOTAL.map((text, i) => ({ kind: "Del", oldNo: 2 + i, newNo: null, text })),
+            { kind: "Del", oldNo: 5, newNo: null, text: "const b = 2;" },
             { kind: "Add", oldNo: null, newNo: 2, text: "const b = 3;" },
             { kind: "Add", oldNo: null, newNo: 3, text: "export { a, b };" },
+            ...TOTAL.map((text, i) => ({ kind: "Add", oldNo: null, newNo: 4 + i, text })),
           ] }],
         };
+      case "moved_lines":
+        // The `total` function of every fake diff moves from lines 2-4 to lines 4-6 of src/app.ts.
+        return [{
+          path: "src/app.ts",
+          removed: TOTAL.map((_, i) => ({ no: 2 + i, otherPath: "src/app.ts", otherNo: 4 + i, blockStart: i === 0 })),
+          added: TOTAL.map((_, i) => ({ no: 4 + i, otherPath: "src/app.ts", otherNo: 2 + i, blockStart: i === 0 })),
+        }];
       case "blame_file": {
         // A few commits of the dump, each owning a run of lines; the shown commit owns the last run.
         await new Promise((resolve) => setTimeout(resolve, 300));

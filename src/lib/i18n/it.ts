@@ -628,6 +628,8 @@ export const it: Messages = {
     lfs: (size) => `File Git LFS, ${size}: nessuna anteprima.`,
     lfsChanged: (from, to) => `File Git LFS, da ${from} a ${to}: nessuna anteprima.`,
     noChanges: "Nessuna differenza nel contenuto.",
+    movedTo: (line: number, path: string | null) => (path ? `Spostata in ${path}, riga ${line}` : `Spostata alla riga ${line}`),
+    movedFrom: (line: number, path: string | null) => (path ? `Spostata da ${path}, riga ${line}` : `Spostata dalla riga ${line}`),
   },
 
   menu: {

@@ -30,6 +30,11 @@ export const commands = {
 	 *  previous path of a renamed file.
 	 */
 	fileDiff: (sessionId: string, commitId: string, path: string, oldPath: string | null, base: string | null) => typedError<FileDiff, AppError>(__TAURI_INVOKE("file_diff", { sessionId, commitId, path, oldPath, base })),
+	/**
+	 *  The lines that a commit moved instead of removing and adding them, in all its files, compared
+	 *  with its first parent or with `base` when given.
+	 */
+	movedLines: (sessionId: string, commitId: string, base: string | null) => typedError<FileMoves[], AppError>(__TAURI_INVOKE("moved_lines", { sessionId, commitId, base })),
 	/**  The best common ancestor of two commits (`git merge-base`), or `None` when there is none. */
 	mergeBase: (sessionId: string, a: string, b: string) => typedError<string | null, AppError>(__TAURI_INVOKE("merge_base", { sessionId, a, b })),
 	/**
@@ -486,6 +491,15 @@ export type FileDiff = {
 	hunks: Hunk[],
 };
 
+/**  The moved lines of one file of a change. */
+export type FileMoves = {
+	path: string,
+	/**  Removed lines that were added again elsewhere. */
+	removed: MovedLine[],
+	/**  Added lines that were removed elsewhere. */
+	added: MovedLine[],
+};
+
 /**  Placement of one commit. Row `i` belongs to the `i`-th commit of the walk. */
 export type GraphRow = {
 	lane: number,
@@ -559,6 +573,21 @@ export type LoadEvent =
 	/**  The graph came from the on-disk cache instead of a walk of the repository. */
 	fromCache: boolean,
 } };
+
+/**  A line that belongs to a moved block, with where the block went or came from. */
+export type MovedLine = {
+	/**
+	 *  Line number of this line in its file: in the old file for removed lines, in the new file
+	 *  for added lines.
+	 */
+	no: number,
+	/**  The file on the other side of the move (the same file for moves inside a file). */
+	otherPath: string,
+	/**  Line number of the matching line on the other side. */
+	otherNo: number,
+	/**  The first line of its block. */
+	blockStart: boolean,
+};
 
 export type Person = {
 	name: string,
