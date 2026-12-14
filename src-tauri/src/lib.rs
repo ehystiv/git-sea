@@ -30,6 +30,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::commit_signature,
         commands::blame_file,
         commands::line_history,
+        commands::submodule_change,
+        commands::submodule_repo,
         commands::list_files,
         commands::file_content,
         commands::list_stashes,

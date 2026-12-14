@@ -1,0 +1,20 @@
+@layer components {
+  .view { padding: var(--space-3) 0; font-size: 12px; }
+  .head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: 0 var(--space-4) var(--space-2); color: var(--text-2); }
+  .range { font: 11.5px var(--font-mono); color: var(--text-3); }
+  .range code { color: var(--accent-text); }
+  .open { margin-left: auto; color: var(--accent-text); font-size: 12px; }
+  .open:hover { text-decoration: underline; }
+  .open:active { opacity: 0.7; }
+  .note { padding: 0 var(--space-4) var(--space-2); color: var(--text-3); }
+  .group { padding: var(--space-2) var(--space-4) 0; color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .list { margin: 0; padding: 0; list-style: none; }
+  .commit { display: flex; align-items: center; gap: var(--space-2); padding: 4px var(--space-4); color: var(--text-2); }
+  .commit code { flex: none; font: 11.5px var(--font-mono); }
+  .in code { color: var(--add); }
+  .out code { color: var(--danger); }
+  .out .summary { text-decoration: line-through; text-decoration-color: var(--text-3); }
+  .summary { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+  .who { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+  .ago { flex: none; color: var(--text-3); font-size: 11px; }
+}

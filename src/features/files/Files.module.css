@@ -47,6 +47,9 @@
   .lineLink:hover { color: var(--accent-text); opacity: 1; text-decoration: underline; }
 
   .note { padding: var(--space-3) var(--space-4); color: var(--text-3); overflow-wrap: anywhere; }
+  .openSubmodule { color: var(--accent-text); font: inherit; }
+  .openSubmodule:hover { text-decoration: underline; }
+  .openSubmodule:active { opacity: 0.7; }
   .content { font: 11.5px/20px var(--font-mono); font-variant-ligatures: none; color: var(--shiki-foreground); min-width: max-content; padding: var(--space-1) 0 var(--space-3); }
   .line { display: grid; grid-template-columns: 48px 1fr; white-space: pre; }
   .no { text-align: right; padding-right: var(--space-2); color: var(--text-3); opacity: 0.7; user-select: none; }

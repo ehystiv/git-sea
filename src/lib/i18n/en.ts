@@ -622,6 +622,23 @@ export const en = {
     truncated: "Older changes are not shown.",
   },
 
+  submodule: {
+    commits: (n: number, count: string) => (n === 1 ? "1 commit" : `${count} commits`),
+    added: (hash: string) => `Submodule added, at commit ${hash}.`,
+    removed: (hash: string) => `Submodule removed; it was at commit ${hash}.`,
+    same: (hash: string) => `Still at commit ${hash}.`,
+    forward: (commits: string) => `Moved forward by ${commits}.`,
+    back: (commits: string) => `Moved back by ${commits}, now out of the submodule.`,
+    sideways: (added: string, removed: string) => `Moved to another line of history: ${added} in, ${removed} out.`,
+    notCloned: "The submodule's repository is not on this computer: its commits can't be listed.",
+    missing: "The submodule's repository doesn't have these commits yet: fetch it to list them.",
+    broughtIn: "Brought in",
+    takenOut: "Taken out",
+    truncated: "The list is cut: older commits are not shown.",
+    open: "Open the submodule",
+    openTitle: "Open the submodule's repository in a new tab",
+  },
+
   diff: {
     showAll: (n: string) => `Show all ${n} lines`,
     truncated: "Differences cut short: very long file.",

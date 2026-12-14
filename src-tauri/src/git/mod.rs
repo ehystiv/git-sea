@@ -14,6 +14,7 @@ pub mod repo;
 pub mod search;
 pub mod signature;
 pub mod stash;
+pub mod submodule;
 pub mod tree;
 pub mod upstream;
 pub mod worktree;

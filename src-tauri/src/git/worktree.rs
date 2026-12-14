@@ -83,6 +83,7 @@ fn file(path: &[u8], old_path: Option<&[u8]>, status: ChangeStatus, submodule: b
         deletions: None,
         // Submodule pointers have no file content to show.
         binary: submodule,
+        submodule,
     }
 }
 
@@ -264,6 +265,7 @@ pub fn worktree_diff(
         additions: None,
         deletions: None,
         binary: false,
+        submodule: false,
     };
     match contents(repo, &change, staged)? {
         (Some(old), Some(new)) => Ok(content_diff(path, &old, &new)),

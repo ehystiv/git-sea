@@ -197,12 +197,26 @@ let shellInstalled = false;
         const commit = dump.commits.find((c) => c.id === args.commitId);
         const person = { name: commit?.author ?? "", email: "dev@example.com", time: commit?.time ?? 0 };
         const files = [
-          { path: "src/app.ts", oldPath: null, status: "Modified", additions: 2, deletions: 1, binary: false },
-          { path: "src/gone.ts", oldPath: null, status: "Deleted", additions: 0, deletions: 3, binary: false },
+          { path: "src/app.ts", oldPath: null, status: "Modified", additions: 2, deletions: 1, binary: false, submodule: false },
+          { path: "src/gone.ts", oldPath: null, status: "Deleted", additions: 0, deletions: 3, binary: false, submodule: false },
+          { path: "vendor/lib", oldPath: null, status: "Modified", additions: null, deletions: null, binary: true, submodule: true },
         ];
         const coAuthors = (commit?.coAuthors ?? []).map((name) => ({ name, email: "dev@example.com" }));
         return { id: args.commitId, summary: commit?.summary ?? "", body: "", author: person, committer: person, coAuthors, note: null, parents: commit?.parents ?? [], comparedWith: null, files, statsTruncated: false };
       }
+      case "submodule_change": {
+        // A made-up submodule that moved forward by three commits.
+        const time = (dump.commits.find((c) => c.id === args.commitId)?.time ?? 0) as number;
+        const added = ["Parse the new config format", "Fix a crash on empty input", "Bump the version to 2.4.0"].map((summary, i) => ({
+          id: `${"abcdef0123"[i]}${"9".repeat(39)}`,
+          summary,
+          author: "Grace Hopper",
+          time: time - i * 86_400,
+        }));
+        return { path: args.path, oldId: "1".repeat(40), newId: added[0]?.id ?? null, repoPath: "/tmp/vendor-lib", missing: false, added, removed: [], truncated: false };
+      }
+      case "submodule_repo":
+        return "/tmp/vendor-lib";
       case "commit_signature": {
         // Made-up signatures, picked from the hash: some verified, some not, most unsigned.
         const n = parseInt(String(args.commitId).slice(0, 6), 16) % 5;

@@ -13,8 +13,17 @@ const INITIAL_LINES = 1500;
 /** Longer files are shown without syntax colours, as in the blame. */
 const MAX_HIGHLIGHT_LINES = 5000;
 
+interface ContentViewProps {
+  content: FileContent;
+  links?: Permalinks | null;
+  /** For a submodule: opens its repository in a new tab; null when it can't be opened. */
+  onOpenSubmodule?: (() => void) | null;
+  /** For a submodule: false when its repository is known not to be on this computer. */
+  cloned?: boolean;
+}
+
 /** A file as it is in a commit, with line numbers and syntax colours; the numbers copy links when given. */
-export function ContentView({ content, links = null }: { content: FileContent; links?: Permalinks | null }) {
+export function ContentView({ content, links = null, onOpenSubmodule = null, cloned = true }: ContentViewProps) {
   const m = useT();
   const [showAll, setShowAll] = useState(false);
   const [tokens, setTokens] = useState<ThemedToken[][] | null>(null);
@@ -33,7 +42,20 @@ export function ContentView({ content, links = null }: { content: FileContent; l
     };
   }, [content]);
 
-  if (content.kind === "Submodule") return <p className={styles.note}>{m.files.submodule(shortHash(content.lines[0] ?? ""))}</p>;
+  if (content.kind === "Submodule") {
+    return (
+      <p className={styles.note}>
+        {m.files.submodule(shortHash(content.lines[0] ?? ""))}{" "}
+        {onOpenSubmodule ? (
+          <button type="button" className={styles.openSubmodule} title={m.submodule.openTitle} onClick={onOpenSubmodule}>
+            {m.submodule.open}
+          </button>
+        ) : (
+          !cloned && m.submodule.notCloned
+        )}
+      </p>
+    );
+  }
   if (content.kind === "Symlink") {
     return (
       <p className={styles.note}>
