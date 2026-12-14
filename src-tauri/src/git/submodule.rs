@@ -145,6 +145,15 @@ fn commits_between(
 /// Where the repository of the submodule at `path` is: its working copy when it is checked out
 /// (what a tab opens), else its repository under `.git/modules/`. `None` when there is neither.
 pub fn submodule_repo(repo: &gix::Repository, path: &str) -> Option<PathBuf> {
+    // Tree paths are relative and never climb: anything else must not lead outside the repository.
+    let relative = Path::new(path);
+    if path.is_empty()
+        || relative
+            .components()
+            .any(|c| !matches!(c, std::path::Component::Normal(_)))
+    {
+        return None;
+    }
     // `.gitmodules` names the submodule; its repository is stored under that name.
     let configured = repo.submodules().ok().flatten().and_then(|mut modules| {
         modules.find(|module| module.path().is_ok_and(|p| p.as_slice() == path.as_bytes()))

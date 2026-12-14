@@ -125,6 +125,8 @@ fn the_repository_is_found_by_the_submodule_name() {
         dir.join("deps/lib").canonicalize().unwrap()
     );
     assert_eq!(submodule_repo(&repo, "vendor"), None);
+    assert_eq!(submodule_repo(&repo, "../lib"), None);
+    assert_eq!(submodule_repo(&repo, "/tmp"), None);
 
     // Not checked out any more: its repository under .git/modules/<name>.
     std::fs::remove_dir_all(dir.join("deps/lib")).unwrap();
