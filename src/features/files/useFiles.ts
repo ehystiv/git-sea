@@ -34,3 +34,19 @@ export function useFileContent(sessionId: string, commitId: string | null, path:
     },
   });
 }
+
+/** Where the repository of the submodule at `path` is on disk; null when it was never cloned. */
+export function useSubmoduleRepo(sessionId: string, path: string | null) {
+  return useQuery<string | null, CommandError>({
+    queryKey: ["submodule-repo", sessionId, path],
+    enabled: path !== null,
+    // A submodule can be cloned while the app runs.
+    staleTime: 30_000,
+    retry: false,
+    queryFn: async () => {
+      const result = await commands.submoduleRepo(sessionId, path ?? "");
+      if (result.status === "error") throw new CommandError(result.error);
+      return result.data;
+    },
+  });
+}

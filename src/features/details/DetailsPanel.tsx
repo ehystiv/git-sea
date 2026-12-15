@@ -16,7 +16,8 @@ import { DiffView, type DiffMode } from "./DiffView";
 import { FileList } from "./FileList";
 import { linkify, type LinkRules } from "./messageLinks";
 import { describeSignature, type SignatureView } from "./signature";
-import { useBlame, useCommitDetails, useCommitSignature, useFileDiff, useMovedLines } from "./useCommitDetails";
+import { SubmoduleView } from "./SubmoduleView";
+import { useBlame, useCommitDetails, useCommitSignature, useFileDiff, useMovedLines, useSubmoduleChange } from "./useCommitDetails";
 import { moveMarks } from "./moves";
 import type { UseQueryResult } from "@tanstack/react-query";
 import styles from "./DetailsPanel.module.css";
@@ -36,6 +37,8 @@ interface DetailsPanelProps {
   onBrowseFiles?: (path: string | null) => void;
   /** Where `#123`, `!45` and `ABC-123` in the message lead. */
   links?: LinkRules;
+  /** Opens a repository (a submodule's) in a new tab. */
+  onOpenRepo?: (path: string) => void;
 }
 
 /** Branches shown before "and N more". */
@@ -43,7 +46,7 @@ const BRANCHES_SHOWN = 6;
 
 const NO_LINKS: LinkRules = { web: null, tracker: null };
 
-export function DetailsPanel({ sessionId, commit, index, version, pulls = null, onSelectCommit, onFileHistory, onBrowseFiles, links = NO_LINKS }: DetailsPanelProps) {
+export function DetailsPanel({ sessionId, commit, index, version, pulls = null, onSelectCommit, onFileHistory, onBrowseFiles, links = NO_LINKS, onOpenRepo }: DetailsPanelProps) {
   // Holding j or k moves through commits fast; only ask the backend once it settles.
   const commitId = useDebouncedValue(commit?.id ?? null, 80);
   const m = useT();
@@ -261,6 +264,7 @@ export function DetailsPanel({ sessionId, commit, index, version, pulls = null, 
         onFileHistory={onFileHistory}
         onSelectCommit={onSelectCommit}
         onBrowse={onBrowseFiles}
+        onOpenRepo={onOpenRepo}
         web={links.web}
         hint={
           isMerge && (
@@ -336,6 +340,8 @@ interface FileChangesProps {
   onBrowse?: (path: string | null) => void;
   /** Where the repository is hosted, for links to the shown file. */
   web?: RepoWeb | null;
+  /** Opens a repository (a submodule's) in a new tab. */
+  onOpenRepo?: (path: string) => void;
 }
 
 /** How the picked file is shown: its differences, or who last changed each line. */
@@ -343,7 +349,7 @@ type FileView = DiffMode | "blame";
 const FILE_VIEWS: readonly FileView[] = ["unified", "split", "blame"];
 
 /** The changed files of a commit (against its parent or another commit) and the diff of one of them. */
-export function FileChanges({ sessionId, commitId, base, details, hint, onFileHistory, onSelectCommit, onBrowse, web = null }: FileChangesProps) {
+export function FileChanges({ sessionId, commitId, base, details, hint, onFileHistory, onSelectCommit, onBrowse, web = null, onOpenRepo }: FileChangesProps) {
   const m = useT();
   const [picked, setPicked] = useState<FileChange | null>(null);
   const [view, setView] = useState<FileView>("unified");
@@ -353,10 +359,13 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
   const file = files?.find((f) => f.path === picked?.path) ?? files?.[0] ?? null;
   useEffect(() => setPicked(null), [commitId, base]);
 
+  // A submodule has no lines: the commits it moved by are shown instead of a diff.
+  const submodule = file?.submodule ?? false;
   // A deleted file has nothing left to blame; its diff is shown instead.
-  const canBlame = file !== null && file.status !== "Deleted";
+  const canBlame = file !== null && file.status !== "Deleted" && !submodule;
   const blaming = view === "blame" && canBlame;
-  const diff = useFileDiff(sessionId, commitId, blaming ? null : file, base);
+  const diff = useFileDiff(sessionId, commitId, blaming || submodule ? null : file, base);
+  const subChange = useSubmoduleChange(sessionId, submodule ? commitId : null, submodule ? file : null, base);
   const blame = useBlame(sessionId, blaming ? commitId : null, blaming ? (file?.path ?? null) : null);
   // Moves span files, so they are found once for the whole change; a failure just leaves them out.
   const moved = useMovedLines(sessionId, details.data ? commitId : null, base);
@@ -402,7 +411,7 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
             </span>
             <span className={styles.diffActions}>
               {links && <PermalinkButton links={links} />}
-              <span className={styles.seg} role="tablist" aria-label={m.details.diffMode}>
+              {!submodule && <span className={styles.seg} role="tablist" aria-label={m.details.diffMode}>
                 {FILE_VIEWS.map((d) => {
                   const on = d === "blame" ? blaming : view === d || (d === "unified" && view === "blame" && !canBlame);
                   return (
@@ -420,11 +429,17 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
                     </button>
                   );
                 })}
-              </span>
+              </span>}
             </span>
           </h3>
           <div className={styles.diffScroll}>
-            {blaming ? (
+            {submodule ? (
+              <>
+                {subChange.isError && <p className={styles.error}>{describeError(subChange.error, m)}</p>}
+                {subChange.isPending && <p className={styles.empty}>{m.details.loadingDiff}</p>}
+                {subChange.data && <SubmoduleView change={subChange.data} onOpenRepo={onOpenRepo} />}
+              </>
+            ) : blaming ? (
               <>
                 {blame.isError && <p className={styles.error}>{describeError(blame.error, m)}</p>}
                 {blame.isPending && <p className={styles.empty}>{m.blame.loading}</p>}

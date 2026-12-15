@@ -315,6 +315,7 @@ export function App() {
                 split={split !== null}
                 onSplit={(x, y) => onSplitButton(tab.id, x, y)}
                 onClose={() => closeById(tab.id)}
+                onOpenRepo={openPath}
               />
             </div>
           );

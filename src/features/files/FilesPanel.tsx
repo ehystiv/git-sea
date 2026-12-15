@@ -9,7 +9,7 @@ import { useBlame } from "../details/useCommitDetails";
 import { ContentView } from "./ContentView";
 import { PermalinkButton, usePermalinks } from "./PermalinkControls";
 import { buildTree, filterFiles, markedPieces, parentDirs, treeRows, type TreeNode } from "./tree";
-import { useFileContent, useTreeFiles } from "./useFiles";
+import { useFileContent, useSubmoduleRepo, useTreeFiles } from "./useFiles";
 import panel from "../details/DetailsPanel.module.css";
 import styles from "./Files.module.css";
 
@@ -26,6 +26,8 @@ interface FilesPanelProps {
   onSelectCommit: (id: string) => void;
   onFileHistory: (path: string) => void;
   onClose: () => void;
+  /** Opens a repository (a submodule's) in a new tab. */
+  onOpenRepo?: (path: string) => void;
   /** Where the repository is hosted, for links to its files. */
   web?: RepoWeb | null;
 }
@@ -33,7 +35,7 @@ interface FilesPanelProps {
 type FileView = "content" | "blame";
 
 /** Every file of a commit, as a tree or found by name, and the content or blame of one of them. */
-export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onFileHistory, onClose, web = null }: FilesPanelProps) {
+export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onFileHistory, onClose, onOpenRepo, web = null }: FilesPanelProps) {
   const m = useT();
   const commitId = commit?.id ?? null;
   const files = useTreeFiles(sessionId, commitId);
@@ -73,6 +75,9 @@ export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onF
   const blaming = view === "blame" && canBlame;
   const content = useFileContent(sessionId, exists && !blaming ? commitId : null, path);
   const blame = useBlame(sessionId, exists && blaming ? commitId : null, blaming ? path : null);
+  const submoduleRepo = useSubmoduleRepo(sessionId, kind === "Submodule" ? path : null);
+  const repoPath = submoduleRepo.data ?? null;
+  const openSubmodule = repoPath !== null && onOpenRepo ? () => onOpenRepo(repoPath) : null;
   // A submodule's page is in another repository.
   const links = usePermalinks(web, commitId, exists && kind !== "Submodule" ? path : null);
 
@@ -252,7 +257,7 @@ export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onF
                 <>
                   {content.isError && <p className={panel.error}>{describeError(content.error, m)}</p>}
                   {content.isPending && exists && <p className={panel.empty}>{m.files.reading}</p>}
-                  {content.data && <ContentView content={content.data} links={links} />}
+                  {content.data && <ContentView content={content.data} links={links} onOpenSubmodule={openSubmodule} cloned={submoduleRepo.data !== null} />}
                 </>
               )}
             </div>

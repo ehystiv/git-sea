@@ -91,6 +91,8 @@ interface RepoViewProps {
   /** The split view button was pressed; the point is below it, in window coordinates. */
   onSplit: (x: number, y: number) => void;
   onClose: () => void;
+  /** Opens a repository (a submodule's) in a new tab. */
+  onOpenRepo?: (path: string) => void;
 }
 
 /** The same object on every render, calling the latest version of each function. */
@@ -109,7 +111,7 @@ function useStableActions<T extends object>(actions: T): T {
   }, []);
 }
 
-export function RepoView({ repo, visible, active, split, onSplit, onClose }: RepoViewProps) {
+export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpenRepo }: RepoViewProps) {
   const m = useT();
   const [branchFilter, setBranchFilter] = useState<RefFilter[] | null>(null);
   const stream = useCommitStream(repo.sessionId, branchFilter);
@@ -1173,6 +1175,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
                 onSwap={swapCompare}
                 onClose={() => setCompare(null)}
                 onFileHistory={showFileHistory}
+                onOpenRepo={onOpenRepo}
                 fromBase={compare?.fromBase ?? false}
                 onFromBase={setFromBase}
                 lookup={(id) => index.commits[index.indexOf(id) ?? -1] ?? null}
@@ -1189,6 +1192,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
                 onSelectCommit={selectById}
                 onFileHistory={showFileHistory}
                 onClose={() => setBrowse(null)}
+                onOpenRepo={onOpenRepo}
                 web={web}
               />
             ) : (
@@ -1202,6 +1206,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose }: Rep
                 onFileHistory={showFileHistory}
                 onBrowseFiles={openFiles}
                 links={messageLinks}
+                onOpenRepo={onOpenRepo}
               />
             )}
           </div>

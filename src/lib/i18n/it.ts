@@ -619,6 +619,23 @@ export const it: Messages = {
     truncated: "Le modifiche più vecchie non sono mostrate.",
   },
 
+  submodule: {
+    commits: (n, count) => (n === 1 ? "1 commit" : `${count} commit`),
+    added: (hash) => `Sottomodulo aggiunto, al commit ${hash}.`,
+    removed: (hash) => `Sottomodulo rimosso; era al commit ${hash}.`,
+    same: (hash) => `Sempre al commit ${hash}.`,
+    forward: (commits) => `Avanzato di ${commits}.`,
+    back: (commits) => `Tornato indietro di ${commits}, ora fuori dal sottomodulo.`,
+    sideways: (added, removed) => `Spostato su un'altra linea della storia: ${added} in entrata, ${removed} in uscita.`,
+    notCloned: "Il repository del sottomodulo non è su questo computer: non se ne possono elencare i commit.",
+    missing: "Il repository del sottomodulo non ha ancora questi commit: fai un fetch per elencarli.",
+    broughtIn: "Entrati",
+    takenOut: "Usciti",
+    truncated: "L'elenco è tagliato: i commit più vecchi non sono mostrati.",
+    open: "Apri il sottomodulo",
+    openTitle: "Apri il repository del sottomodulo in una nuova scheda",
+  },
+
   diff: {
     showAll: (n) => `Mostra tutte le ${n} righe`,
     truncated: "Differenze troncate: file molto lungo.",

@@ -46,6 +46,16 @@ export const commands = {
 	blameFile: (sessionId: string, commitId: string, path: string) => typedError<FileBlame, AppError>(__TAURI_INVOKE("blame_file", { sessionId, commitId, path })),
 	/**  The history of lines `start..=end` (1-based) of a file as it is in a commit (`git log -L`). */
 	lineHistory: (sessionId: string, commitId: string, path: string, start: number, end: number) => typedError<LineHistory, AppError>(__TAURI_INVOKE("line_history", { sessionId, commitId, path, start, end })),
+	/**
+	 *  How a commit moved the submodule at `path`: the submodule's commits between the old and the
+	 *  new pointer, read from its local repository.
+	 */
+	submoduleChange: (sessionId: string, commitId: string, path: string, oldPath: string | null, base: string | null) => typedError<SubmoduleChange, AppError>(__TAURI_INVOKE("submodule_change", { sessionId, commitId, path, oldPath, base })),
+	/**
+	 *  Where the repository of the submodule at `path` is on disk, to open it in a tab; `None` when it
+	 *  was never cloned.
+	 */
+	submoduleRepo: (sessionId: string, path: string) => typedError<string | null, AppError>(__TAURI_INVOKE("submodule_repo", { sessionId, path })),
 	/**  Every file of the tree of a commit, sorted by path, to browse the repository as it was then. */
 	listFiles: (sessionId: string, commitId: string) => typedError<TreeFile[], AppError>(__TAURI_INVOKE("list_files", { sessionId, commitId })),
 	/**  The content of one file as it is in a commit. */
@@ -460,6 +470,11 @@ export type FileChange = {
 	additions: number | null,
 	deletions: number | null,
 	binary: boolean,
+	/**
+	 *  A submodule pointer (a commit of another repository) on the new side, or on the old side
+	 *  when it was deleted.
+	 */
+	submodule: boolean,
 };
 
 export type FileContent = {
@@ -767,6 +782,39 @@ export type StashEntry = {
 	commit: string,
 	/**  The commit the stash was made on, which is in the graph. */
 	base: string | null,
+};
+
+export type SubmoduleChange = {
+	path: string,
+	/**  The commit the pointer held before; `None` when the submodule was added. */
+	oldId: string | null,
+	/**  The commit the pointer holds after; `None` when the submodule was removed. */
+	newId: string | null,
+	/**
+	 *  Where the submodule's repository is (its working copy when checked out); `None` when it
+	 *  was never cloned here.
+	 */
+	repoPath: string | null,
+	/**  One of the two commits is not in the local repository of the submodule (it needs a fetch). */
+	missing: boolean,
+	/**
+	 *  Commits the new pointer has and the old one hasn't, newest first (`git log old..new`);
+	 *  empty when the submodule was added or removed.
+	 */
+	added: SubmoduleCommit[],
+	/**  Commits the old pointer had and the new one hasn't: the pointer went back or sideways. */
+	removed: SubmoduleCommit[],
+	/**  True when a list was cut at `MAX_SUBMODULE_COMMITS`. */
+	truncated: boolean,
+};
+
+export type SubmoduleCommit = {
+	id: string,
+	summary: string,
+	/**  After the submodule's mailmap. */
+	author: string,
+	/**  Seconds since the Unix epoch. */
+	time: number | null,
 };
 
 export type TreeFile = {

@@ -19,6 +19,8 @@ interface ComparePanelProps {
   onSwap: () => void;
   onClose: () => void;
   onFileHistory?: (path: string) => void;
+  /** Opens a repository (a submodule's) in a new tab. */
+  onOpenRepo?: (path: string) => void;
   /** Only what `target` brings since it left `base`: compared with their common ancestor. */
   fromBase: boolean;
   onFromBase: (on: boolean) => void;
@@ -36,7 +38,7 @@ interface ComparePanelProps {
  * `target` brings since the two sides parted, like `git diff base...target`; or the release notes
  * of what `target` brings (`git log base..target`), grouped by Conventional Commits type.
  */
-export function ComparePanel({ sessionId, base, target, counts, onSelectCommit, onSwap, onClose, onFileHistory, fromBase, onFromBase, lookup, onlyTarget, pulls, nameOf }: ComparePanelProps) {
+export function ComparePanel({ sessionId, base, target, counts, onSelectCommit, onSwap, onClose, onFileHistory, onOpenRepo, fromBase, onFromBase, lookup, onlyTarget, pulls, nameOf }: ComparePanelProps) {
   const m = useT();
   // Two tags are most likely two releases: their notes are what is wanted first.
   const [notes, setNotes] = useState(() => Boolean(nameOf(base.id)?.tag && nameOf(target.id)?.tag));
@@ -136,7 +138,7 @@ export function ComparePanel({ sessionId, base, target, counts, onSelectCommit, 
           {mergeBase.isError && <p className={styles.error}>{describeError(mergeBase.error, m)}</p>}
           {details.isError && <p className={styles.error}>{describeError(details.error, m)}</p>}
           {details.isPending && diffBase !== null && <p className={styles.empty}>{m.details.loading}</p>}
-          {diffBase !== null && <FileChanges sessionId={sessionId} commitId={target.id} base={diffBase} details={details} onFileHistory={onFileHistory} onSelectCommit={onSelectCommit} />}
+          {diffBase !== null && <FileChanges sessionId={sessionId} commitId={target.id} base={diffBase} details={details} onFileHistory={onFileHistory} onSelectCommit={onSelectCommit} onOpenRepo={onOpenRepo} />}
         </>
       )}
     </aside>

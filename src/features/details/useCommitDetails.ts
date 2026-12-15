@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { commands, type CommitDetails, type CommitSignature, type FileBlame, type FileMoves, type FileChange, type FileDiff, type LineHistory } from "../../lib/bindings";
+import { commands, type CommitDetails, type CommitSignature, type FileBlame, type FileMoves, type FileChange, type FileDiff, type LineHistory, type SubmoduleChange } from "../../lib/bindings";
 import { CommandError } from "../../lib/errors";
 import type { LineRange } from "./lineRange";
 
@@ -46,6 +46,22 @@ export function useFileDiff(sessionId: string, commitId: string | null, file: Fi
     ...IMMUTABLE,
     queryFn: async () => {
       const result = await commands.fileDiff(sessionId, commitId ?? "", file?.path ?? "", file?.oldPath ?? null, base);
+      if (result.status === "error") throw new CommandError(result.error);
+      return result.data;
+    },
+  });
+}
+
+/** The submodule's commits between the old and the new pointer of a submodule the commit changed. */
+export function useSubmoduleChange(sessionId: string, commitId: string | null, file: FileChange | null, base: string | null = null) {
+  return useQuery<SubmoduleChange, CommandError>({
+    queryKey: ["submodule-change", sessionId, commitId, file?.path, file?.oldPath, base],
+    enabled: commitId !== null && file !== null,
+    // The submodule's repository can be fetched or cloned while the app runs: read it again then.
+    staleTime: 30_000,
+    retry: false,
+    queryFn: async () => {
+      const result = await commands.submoduleChange(sessionId, commitId ?? "", file?.path ?? "", file?.oldPath ?? null, base);
       if (result.status === "error") throw new CommandError(result.error);
       return result.data;
     },

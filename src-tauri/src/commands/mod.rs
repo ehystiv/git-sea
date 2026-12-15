@@ -23,6 +23,7 @@ use crate::git::repo::{self, RepoInfo};
 use crate::git::search::{self, SearchField, SearchResult};
 use crate::git::signature::{self, CommitSignature};
 use crate::git::stash::{self, StashEntry};
+use crate::git::submodule::{self, SubmoduleChange};
 use crate::git::tree::{self, FileContent, TreeFile};
 use crate::git::upstream::{self, Upstream};
 use crate::git::worktree::{self, WorktreeStatus};
@@ -402,6 +403,51 @@ pub async fn line_history(
     })
     .await
     .map_err(|err| AppError::Internal(err.to_string()))?
+}
+
+/// How a commit moved the submodule at `path`: the submodule's commits between the old and the
+/// new pointer, read from its local repository.
+#[tauri::command]
+#[specta::specta]
+pub async fn submodule_change(
+    state: State<'_, AppState>,
+    session_id: String,
+    commit_id: String,
+    path: String,
+    old_path: Option<String>,
+    base: Option<String>,
+) -> Result<SubmoduleChange, AppError> {
+    let session = state.get(&session_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let repo = session.repo.to_thread_local();
+        submodule::submodule_change(
+            &repo,
+            &commit_id,
+            &path,
+            old_path.as_deref(),
+            base.as_deref(),
+        )
+    })
+    .await
+    .map_err(|err| AppError::Internal(err.to_string()))?
+}
+
+/// Where the repository of the submodule at `path` is on disk, to open it in a tab; `None` when it
+/// was never cloned.
+#[tauri::command]
+#[specta::specta]
+pub async fn submodule_repo(
+    state: State<'_, AppState>,
+    session_id: String,
+    path: String,
+) -> Result<Option<String>, AppError> {
+    let session = state.get(&session_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let repo = session.repo.to_thread_local();
+        submodule::submodule_repo(&repo, &path).map(|p| p.display().to_string())
+    })
+    .await
+    .map_err(|err| AppError::Internal(err.to_string()))
 }
 
 /// Every file of the tree of a commit, sorted by path, to browse the repository as it was then.

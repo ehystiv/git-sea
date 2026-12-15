@@ -59,6 +59,9 @@ pub struct FileChange {
     pub additions: Option<u32>,
     pub deletions: Option<u32>,
     pub binary: bool,
+    /// A submodule pointer (a commit of another repository) on the new side, or on the old side
+    /// when it was deleted.
+    pub submodule: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -320,6 +323,7 @@ pub(crate) fn file_change(change: &ChangeDetached) -> Option<FileChange> {
         deletions: None,
         // Submodule pointers have no file content to show.
         binary: mode.is_commit(),
+        submodule: mode.is_commit(),
     })
 }
 
