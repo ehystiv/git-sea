@@ -11,6 +11,7 @@ import { inFilter } from "./refFilter";
 import { bookmarkSection, buildSections, type SidebarItem } from "./sections";
 import type { BranchDivergence } from "./upstream";
 import { useStashes } from "./useStashes";
+import { WorktreesSection } from "./WorktreesSection";
 import styles from "./Sidebar.module.css";
 
 interface SidebarProps {
@@ -43,6 +44,8 @@ interface SidebarProps {
   pulls: PullRequestsReport | null;
   /** Right-click on a branch, remote branch or tag, at that point of the window. */
   onRefMenu?: (ref: RefLabel, x: number, y: number) => void;
+  /** Opens a repository (another worktree) in a new tab. */
+  onOpenRepo?: (path: string) => void;
   /** Collapsed: kept mounted (its filter and open sections stay) but out of sight and out of reach. */
   hidden?: boolean;
 }
@@ -75,6 +78,7 @@ export function Sidebar({
   onRemoveBookmark,
   pulls,
   onRefMenu,
+  onOpenRepo,
   hidden = false,
 }: SidebarProps) {
   const stashes = useStashes(sessionId);
@@ -203,6 +207,8 @@ export function Sidebar({
           </section>
         );
       })}
+
+      <WorktreesSection sessionId={sessionId} filter={filter} onOpenRepo={onOpenRepo} />
 
       <ReflogSection sessionId={sessionId} index={index} selectedId={selectedId} onSelectCommit={onSelectCommit} onShowGhost={onShowGhost} />
 

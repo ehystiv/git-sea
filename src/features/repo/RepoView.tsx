@@ -188,6 +188,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
       void queryClient.invalidateQueries({ queryKey: ["upstreams", repo.sessionId] });
       void queryClient.invalidateQueries({ queryKey: ["cleanup", repo.sessionId] });
       void queryClient.invalidateQueries({ queryKey: ["reflog", repo.sessionId] });
+      void queryClient.invalidateQueries({ queryKey: ["worktrees", repo.sessionId] });
     }, [reload, queryClient, repo.sessionId]),
   );
 
@@ -831,6 +832,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
         onRemoveBookmark={toggleBookmarkOf}
         pulls={pulls.data ?? null}
         onRefMenu={openRefMenu}
+        onOpenRepo={onOpenRepo}
         hidden={sidebarCollapsed}
       />
 

@@ -142,8 +142,9 @@ pub fn is_worktree_path(path: &Path, workdir: &Path, git_dir: &Path) -> bool {
 }
 
 /// Whether a changed path can change what the graph shows: `HEAD`, `packed-refs`, or any ref
-/// (branches, remotes, tags, the stash). Everything else in the git directory, such as objects,
-/// the index, logs and lock files, is noise.
+/// (branches, remotes, tags, the stash), or what the sidebar lists of the other worktrees: the
+/// `HEAD` of each, under `worktrees/<id>/`, which appears and goes with the worktree. Everything
+/// else in the git directory, such as objects, the index, logs and lock files, is noise.
 pub fn is_ref_path(path: &Path, roots: &[PathBuf]) -> bool {
     let Some(relative) = roots.iter().find_map(|root| path.strip_prefix(root).ok()) else {
         return false;
@@ -155,6 +156,11 @@ pub fn is_ref_path(path: &Path, roots: &[PathBuf]) -> bool {
     match parts.next().and_then(|c| c.as_os_str().to_str()) {
         Some("HEAD" | "packed-refs") => parts.next().is_none(),
         Some("refs") => true,
+        Some("worktrees") => {
+            parts.next().is_some()
+                && parts.next().is_some_and(|c| c.as_os_str() == "HEAD")
+                && parts.next().is_none()
+        }
         _ => false,
     }
 }
@@ -192,6 +198,7 @@ mod tests {
             "/repo/.git/refs/remotes/origin/feature/x",
             "/repo/.git/refs/tags/v1",
             "/repo/.git/refs/stash",
+            "/repo/.git/worktrees/wt/HEAD",
             "/repo/.git/refs",
         ] {
             assert!(is_ref_path(Path::new(path), &roots()), "{path}");
@@ -209,6 +216,9 @@ mod tests {
             "/repo/.git/HEAD.lock",
             "/repo/.git/packed-refs.lock",
             "/repo/.git/HEAD/nested",
+            "/repo/.git/worktrees/wt/index",
+            "/repo/.git/worktrees/wt/HEAD.lock",
+            "/repo/.git/worktrees/wt/HEAD/nested",
             "/elsewhere/refs/heads/main",
         ] {
             assert!(!is_ref_path(Path::new(path), &roots()), "{path}");

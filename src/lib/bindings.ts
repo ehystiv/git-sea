@@ -64,6 +64,8 @@ export const commands = {
 	listStashes: (sessionId: string) => typedError<StashEntry[], AppError>(__TAURI_INVOKE("list_stashes", { sessionId })),
 	/**  Where HEAD has been, newest first, with the commits no ref reaches any more marked as ghosts. */
 	headReflog: (sessionId: string) => typedError<ReflogEntry[], AppError>(__TAURI_INVOKE("head_reflog", { sessionId })),
+	/**  The other worktrees of the repository (`git worktree list` without this one), main first. */
+	listWorktrees: (sessionId: string) => typedError<WorktreeEntry[], AppError>(__TAURI_INVOKE("list_worktrees", { sessionId })),
 	/**
 	 *  Which files every commit changed (merges left out), for the hotspots of the statistics, with
 	 *  progress on the way; with `lines`, also the lines added and removed in each (much slower). Every ref is read, as in a search; the frontend keeps the commits it has.
@@ -831,6 +833,23 @@ export type Upstream = {
 	 *  for instance before the first fetch.
 	 */
 	upstream: string,
+};
+
+export type WorktreeEntry = {
+	/**  Where the worktree's files are; for a bare main repository, its git directory. */
+	path: string,
+	/**  Short name of the branch checked out (`main`, `feature/x`); `None` when HEAD is detached. */
+	branch: string | null,
+	/**  Full hex id of the commit checked out; `None` on a branch with no commit yet. */
+	head: string | null,
+	/**  The main working copy (or the bare repository) the linked worktrees belong to. */
+	main: boolean,
+	/**  The main repository is bare: it has no files of its own. */
+	bare: boolean,
+	/**  `git worktree lock` protects it from pruning (usually on a removable drive). */
+	locked: boolean,
+	/**  Its folder is gone: `git worktree prune` would forget it, and it cannot be opened. */
+	missing: boolean,
 };
 
 export type WorktreeStatus = {

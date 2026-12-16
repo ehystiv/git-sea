@@ -36,6 +36,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::file_content,
         commands::list_stashes,
         commands::head_reflog,
+        commands::list_worktrees,
         commands::file_activity,
         commands::list_upstreams,
         commands::cleanup_report,

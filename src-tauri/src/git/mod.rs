@@ -18,3 +18,4 @@ pub mod submodule;
 pub mod tree;
 pub mod upstream;
 pub mod worktree;
+pub mod worktrees;

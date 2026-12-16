@@ -348,6 +348,18 @@ export const en = {
     notLoaded: "Not in the loaded history",
   },
 
+  worktrees: {
+    title: "Worktrees",
+    hint: "The other working copies of this repository (git worktree). Click one to open it in a new tab.",
+    main: "Main working copy",
+    bare: "bare repository",
+    noCommit: "no commits yet",
+    detached: (hash: string) => `Detached HEAD at ${hash}`,
+    locked: "Locked (git worktree lock)",
+    missing: "Its folder is gone: git worktree prune would forget it",
+    open: "Click to open it in a new tab",
+  },
+
   cleanup: {
     title: "Cleanup",
     hint: "Only listed: git-sea never deletes. Copy a command to run it yourself.",

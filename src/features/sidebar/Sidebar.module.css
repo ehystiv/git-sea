@@ -43,4 +43,6 @@
   .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .action { flex: none; margin-left: auto; font: 500 9.5px/1 var(--font-mono); color: var(--text-3); }
   .ghost { color: var(--text-3); font-style: italic; }
+  /* The branch a worktree has checked out; cut before the folder name is. */
+  .checkout { flex: 0 1 auto; min-width: 0; max-width: 55%; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 10px/1 var(--font-mono); color: var(--text-3); }
 }

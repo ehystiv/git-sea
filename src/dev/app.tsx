@@ -215,6 +215,14 @@ let shellInstalled = false;
         }));
         return { path: args.path, oldId: "1".repeat(40), newId: added[0]?.id ?? null, repoPath: "/tmp/vendor-lib", missing: false, added, removed: [], truncated: false };
       }
+      case "list_worktrees":
+        // Made-up worktrees next to the repository: one per branch, one detached and locked, one gone.
+        return [
+          { path: "/home/dev/src/demo-feature", branch: "feature/search", head: dump.commits[2]?.id ?? null, main: false, bare: false, locked: false, missing: false },
+          { path: "/home/dev/src/demo-hotfix", branch: "hotfix/1.2", head: dump.commits[4]?.id ?? null, main: false, bare: false, locked: false, missing: false },
+          { path: "/media/usb/demo-review", branch: null, head: dump.commits[5]?.id ?? null, main: false, bare: false, locked: true, missing: false },
+          { path: "/home/dev/src/demo-old-spike", branch: "spike/canvas", head: null, main: false, bare: false, locked: false, missing: true },
+        ];
       case "submodule_repo":
         return "/tmp/vendor-lib";
       case "commit_signature": {
