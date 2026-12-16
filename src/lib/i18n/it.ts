@@ -345,6 +345,18 @@ export const it: Messages = {
     notLoaded: "Non nella storia caricata",
   },
 
+  worktrees: {
+    title: "Worktree",
+    hint: "Le altre copie di lavoro di questo repository (git worktree). Clicca su una per aprirla in una nuova scheda.",
+    main: "Copia di lavoro principale",
+    bare: "repository bare",
+    noCommit: "ancora nessun commit",
+    detached: (hash: string) => `HEAD staccato su ${hash}`,
+    locked: "Bloccato (git worktree lock)",
+    missing: "La sua cartella non c'è più: git worktree prune lo dimenticherebbe",
+    open: "Clicca per aprirlo in una nuova scheda",
+  },
+
   cleanup: {
     title: "Pulizia",
     hint: "Solo un elenco: git-sea non cancella niente. Copia un comando per eseguirlo tu.",

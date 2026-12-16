@@ -27,6 +27,7 @@ use crate::git::submodule::{self, SubmoduleChange};
 use crate::git::tree::{self, FileContent, TreeFile};
 use crate::git::upstream::{self, Upstream};
 use crate::git::worktree::{self, WorktreeStatus};
+use crate::git::worktrees::{self, WorktreeEntry};
 use crate::launch::LaunchPaths;
 use crate::session::AppState;
 use crate::shell_command::{self, ShellCommandStatus};
@@ -548,6 +549,21 @@ pub async fn head_reflog(
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
         reflog::head_reflog(&session.repo.to_thread_local())
+    })
+    .await
+    .map_err(|err| AppError::Internal(err.to_string()))?
+}
+
+/// The other worktrees of the repository (`git worktree list` without this one), main first.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_worktrees(
+    state: State<'_, AppState>,
+    session_id: String,
+) -> Result<Vec<WorktreeEntry>, AppError> {
+    let session = state.get(&session_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        worktrees::list_worktrees(&session.repo.to_thread_local())
     })
     .await
     .map_err(|err| AppError::Internal(err.to_string()))?
