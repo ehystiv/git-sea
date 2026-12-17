@@ -36,7 +36,7 @@ One test file: `pnpm vitest run src/features/graph/flow.test.ts` or `cargo test 
 
 ## How the code is organised
 
-- **Backend** (`src-tauri/`, Rust): repository access with [`gix`](https://github.com/GitoxideLabs/gitoxide), the topological walk (`git/commits.rs`), lane layout (`graph/lanes.rs`), the on-disk layout cache (`cache/`), file watchers, the background fetch and the CI providers.
+- **Backend** (`src-tauri/`, Rust): repository access with [`gix`](https://github.com/GitoxideLabs/gitoxide), the topological walk (`git/commits.rs`), lane layout (`graph/lanes.rs`), the on-disk layout cache (`cache/`), file watchers, the background fetch, the CI providers, and starting the user's editor on a file of the working copy (`editor.rs`).
 - **Commands**: every command is registered in `specta_builder()` in `src-tauri/src/lib.rs` and implemented in `src-tauri/src/commands/mod.rs`. `src/lib/bindings.ts` is generated from them: don't edit it by hand. Debug builds and `cargo test export_bindings` rewrite it.
 - **Sessions**: each tab opens a `RepoSession` (`session.rs`), and every command takes its id. The backend tells the frontend about changes through events (`repo-changed`, `worktree-changed`, `fetch-changed`).
 - **Frontend** (`src/`, React 19 + TypeScript): the commits stream into a `GraphIndex` (`features/graph/GraphIndex.ts`), and every view is a projection of it (the compressed topology and the first-parent view lay out a part of it again). The canvas views are drawn on Canvas 2D by controller classes outside React's render cycle; view math, hit testing and animations are pure modules with their own tests.

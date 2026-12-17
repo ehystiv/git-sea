@@ -25,6 +25,8 @@ export function describeError(error: unknown, m: Messages = t()): string {
         return m.errors.git(error.appError.message);
       case "MissingObjects":
         return m.errors.missingObjects;
+      case "EditorNotFound":
+        return m.errors.editorNotFound(error.appError.message);
       case "Internal":
         return m.errors.internal(error.appError.message);
     }

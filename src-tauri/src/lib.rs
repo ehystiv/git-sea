@@ -1,6 +1,7 @@
 pub mod cache;
 pub mod ci;
 pub mod commands;
+pub mod editor;
 pub mod error;
 pub mod git;
 pub mod graph;
@@ -54,6 +55,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::repo_web,
         commands::save_export,
         commands::open_url,
+        commands::open_in_editor,
+        commands::editors_status,
         commands::system_locale,
         commands::set_language,
         commands::set_auto_fetch,

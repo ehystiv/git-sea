@@ -7,6 +7,8 @@ import { useT } from "../../lib/i18n";
 import { BlameView } from "../details/BlameView";
 import { useBlame } from "../details/useCommitDetails";
 import { ContentView } from "./ContentView";
+import { OpenInEditorButton } from "../editor/OpenInEditorButton";
+import { useEditorOpener } from "../editor/useEditor";
 import { PermalinkButton, usePermalinks } from "./PermalinkControls";
 import { buildTree, filterFiles, markedPieces, parentDirs, treeRows, type TreeNode } from "./tree";
 import { useFileContent, useSubmoduleRepo, useTreeFiles } from "./useFiles";
@@ -30,12 +32,14 @@ interface FilesPanelProps {
   onOpenRepo?: (path: string) => void;
   /** Where the repository is hosted, for links to its files. */
   web?: RepoWeb | null;
+  /** The repository has a working copy, whose files can open in the editor. */
+  hasWorkdir?: boolean;
 }
 
 type FileView = "content" | "blame";
 
 /** Every file of a commit, as a tree or found by name, and the content or blame of one of them. */
-export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onFileHistory, onClose, onOpenRepo, web = null }: FilesPanelProps) {
+export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onFileHistory, onClose, onOpenRepo, web = null, hasWorkdir = false }: FilesPanelProps) {
   const m = useT();
   const commitId = commit?.id ?? null;
   const files = useTreeFiles(sessionId, commitId);
@@ -80,6 +84,7 @@ export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onF
   const openSubmodule = repoPath !== null && onOpenRepo ? () => onOpenRepo(repoPath) : null;
   // A submodule's page is in another repository.
   const links = usePermalinks(web, commitId, exists && kind !== "Submodule" ? path : null);
+  const editor = useEditorOpener(sessionId, hasWorkdir);
 
   const pick = (picked: string) => {
     setPath(picked);
@@ -235,6 +240,7 @@ export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onF
                     {m.blame.tab}
                   </button>
                 </span>
+                {editor && <OpenInEditorButton opener={editor} path={path} />}
                 {links && <PermalinkButton links={links} />}
                 <button type="button" className={styles.history} aria-label={m.details.fileHistory(name)} title={m.details.fileHistory(name)} onClick={() => onFileHistory(path)}>
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -251,7 +257,7 @@ export function FilesPanel({ sessionId, commit, initialPath, onSelectCommit, onF
                 <>
                   {blame.isError && <p className={panel.error}>{describeError(blame.error, m)}</p>}
                   {blame.isPending && <p className={panel.empty}>{m.blame.loading}</p>}
-                  {blame.data && commitId !== null && <BlameView sessionId={sessionId} blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} links={links} />}
+                  {blame.data && commitId !== null && <BlameView sessionId={sessionId} blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} links={links} editor={editor} />}
                 </>
               ) : (
                 <>

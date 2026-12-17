@@ -19,6 +19,9 @@ import { describeSignature, type SignatureView } from "./signature";
 import { SubmoduleView } from "./SubmoduleView";
 import { useBlame, useCommitDetails, useCommitSignature, useFileDiff, useMovedLines, useSubmoduleChange } from "./useCommitDetails";
 import { moveMarks } from "./moves";
+import { firstChangedLine } from "../editor/editor";
+import { OpenInEditorButton } from "../editor/OpenInEditorButton";
+import { useEditorOpener } from "../editor/useEditor";
 import type { UseQueryResult } from "@tanstack/react-query";
 import styles from "./DetailsPanel.module.css";
 
@@ -39,6 +42,8 @@ interface DetailsPanelProps {
   links?: LinkRules;
   /** Opens a repository (a submodule's) in a new tab. */
   onOpenRepo?: (path: string) => void;
+  /** The repository has a working copy, whose files can open in the editor. */
+  hasWorkdir?: boolean;
 }
 
 /** Branches shown before "and N more". */
@@ -46,7 +51,7 @@ const BRANCHES_SHOWN = 6;
 
 const NO_LINKS: LinkRules = { web: null, tracker: null };
 
-export function DetailsPanel({ sessionId, commit, index, version, pulls = null, onSelectCommit, onFileHistory, onBrowseFiles, links = NO_LINKS, onOpenRepo }: DetailsPanelProps) {
+export function DetailsPanel({ sessionId, commit, index, version, pulls = null, onSelectCommit, onFileHistory, onBrowseFiles, links = NO_LINKS, onOpenRepo, hasWorkdir = false }: DetailsPanelProps) {
   // Holding j or k moves through commits fast; only ask the backend once it settles.
   const commitId = useDebouncedValue(commit?.id ?? null, 80);
   const m = useT();
@@ -265,6 +270,7 @@ export function DetailsPanel({ sessionId, commit, index, version, pulls = null, 
         onSelectCommit={onSelectCommit}
         onBrowse={onBrowseFiles}
         onOpenRepo={onOpenRepo}
+        hasWorkdir={hasWorkdir}
         web={links.web}
         hint={
           isMerge && (
@@ -342,6 +348,8 @@ interface FileChangesProps {
   web?: RepoWeb | null;
   /** Opens a repository (a submodule's) in a new tab. */
   onOpenRepo?: (path: string) => void;
+  /** The repository has a working copy, whose files can open in the editor. */
+  hasWorkdir?: boolean;
 }
 
 /** How the picked file is shown: its differences, or who last changed each line. */
@@ -349,7 +357,7 @@ type FileView = DiffMode | "blame";
 const FILE_VIEWS: readonly FileView[] = ["unified", "split", "blame"];
 
 /** The changed files of a commit (against its parent or another commit) and the diff of one of them. */
-export function FileChanges({ sessionId, commitId, base, details, hint, onFileHistory, onSelectCommit, onBrowse, web = null, onOpenRepo }: FileChangesProps) {
+export function FileChanges({ sessionId, commitId, base, details, hint, onFileHistory, onSelectCommit, onBrowse, web = null, onOpenRepo, hasWorkdir = false }: FileChangesProps) {
   const m = useT();
   const [picked, setPicked] = useState<FileChange | null>(null);
   const [view, setView] = useState<FileView>("unified");
@@ -373,6 +381,7 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
   const mode: DiffMode = view === "split" ? "split" : "unified";
   // A deleted file has no page at the commit that deleted it.
   const links = usePermalinks(web, commitId, file !== null && canBlame ? file.path : null);
+  const editor = useEditorOpener(sessionId, hasWorkdir);
   if (!files) return null;
   const additions = files.reduce((sum, f) => sum + (f.additions ?? 0), 0);
   const deletions = files.reduce((sum, f) => sum + (f.deletions ?? 0), 0);
@@ -410,6 +419,14 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
               {splitPath(file.path)[1]}
             </span>
             <span className={styles.diffActions}>
+              {editor && (
+                <OpenInEditorButton
+                  opener={editor}
+                  path={file.path}
+                  line={!blaming && diff.data ? firstChangedLine(diff.data.hunks) : null}
+                  disabled={file.status === "Deleted"}
+                />
+              )}
               {links && <PermalinkButton links={links} />}
               {!submodule && <span className={styles.seg} role="tablist" aria-label={m.details.diffMode}>
                 {FILE_VIEWS.map((d) => {
@@ -443,7 +460,7 @@ export function FileChanges({ sessionId, commitId, base, details, hint, onFileHi
               <>
                 {blame.isError && <p className={styles.error}>{describeError(blame.error, m)}</p>}
                 {blame.isPending && <p className={styles.empty}>{m.blame.loading}</p>}
-                {blame.data && commitId !== null && <BlameView sessionId={sessionId} blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} links={links} />}
+                {blame.data && commitId !== null && <BlameView sessionId={sessionId} blame={blame.data} commitId={commitId} onSelectCommit={onSelectCommit} links={links} editor={editor} />}
               </>
             ) : (
               <>

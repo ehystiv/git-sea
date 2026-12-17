@@ -32,8 +32,9 @@
   /* The button over the gutter that opens the history of the selected lines; takes no room, so the
      selection does not move when it appears. */
   .pick { position: sticky; top: 0; left: 0; z-index: 2; height: 0; width: 0; overflow: visible; }
+  .pickButtons { position: absolute; top: 6px; left: 8px; display: flex; gap: var(--space-1); }
   .pick button {
-    position: absolute; top: 6px; left: 8px; white-space: nowrap;
+    white-space: nowrap;
     padding: 2px var(--space-2); border-radius: 999px; border: 1px solid var(--border);
     background: var(--surface); color: var(--accent-text); font: 500 11.5px/18px var(--font-ui);
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);

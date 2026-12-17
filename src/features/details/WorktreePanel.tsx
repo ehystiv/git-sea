@@ -6,6 +6,9 @@ import { useT } from "../../lib/i18n";
 import { DiffView, type DiffMode } from "./DiffView";
 import { FileList } from "./FileList";
 import { useWorktreeDiff, useWorktreeStatus } from "./useWorktree";
+import { firstChangedLine } from "../editor/editor";
+import { OpenInEditorButton } from "../editor/OpenInEditorButton";
+import { useEditorOpener } from "../editor/useEditor";
 import styles from "./DetailsPanel.module.css";
 
 interface WorktreePanelProps {
@@ -33,6 +36,8 @@ export function WorktreePanel({ sessionId, onSelectCommit }: WorktreePanelProps)
         ? { file: unstaged[0], staged: false }
         : null;
   const diff = useWorktreeDiff(sessionId, current?.file ?? null, current?.staged ?? false);
+  // The working copy is the repository's own: a bare one has no changes to show.
+  const editor = useEditorOpener(sessionId, true);
 
   return (
     <aside className={styles.panel} aria-label={m.worktree.title}>
@@ -78,19 +83,29 @@ export function WorktreePanel({ sessionId, onSelectCommit }: WorktreePanelProps)
               {splitPath(current.file.path)[1]}
               <span className={styles.count}> · {current.staged ? m.worktree.stagedLower : m.worktree.unstagedLower}</span>
             </span>
-            <span className={styles.seg} role="tablist" aria-label={m.details.diffMode}>
-              {(["unified", "split"] as const).map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === d}
-                  className={mode === d ? styles.on : undefined}
-                  onClick={() => setMode(d)}
-                >
-                  {d === "unified" ? m.details.unified : m.details.split}
-                </button>
-              ))}
+            <span className={styles.diffActions}>
+              {editor && (
+                <OpenInEditorButton
+                  opener={editor}
+                  path={current.file.path}
+                  line={diff.data ? firstChangedLine(diff.data.hunks) : null}
+                  disabled={current.file.status === "Deleted"}
+                />
+              )}
+              <span className={styles.seg} role="tablist" aria-label={m.details.diffMode}>
+                {(["unified", "split"] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === d}
+                    className={mode === d ? styles.on : undefined}
+                    onClick={() => setMode(d)}
+                  >
+                    {d === "unified" ? m.details.unified : m.details.split}
+                  </button>
+                ))}
+            </span>
             </span>
           </h3>
           <div className={styles.diffScroll}>

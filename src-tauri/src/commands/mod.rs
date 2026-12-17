@@ -8,6 +8,7 @@ use crate::ci::pulls::PullRequestsReport;
 use crate::ci::remote::RepoWeb;
 use crate::ci::runs::CiRunsReport;
 use crate::ci::{self, CiOverview, CiProvider};
+use crate::editor::{EditorChoice, EditorsStatus};
 use crate::error::AppError;
 use crate::git::activity::{self, ActivityEvent};
 use crate::git::blame::{self, FileBlame};
@@ -850,6 +851,39 @@ pub fn open_url(url: String) -> Result<(), AppError> {
         return Err(AppError::Internal(format!("not an https link: {url}")));
     }
     crate::process::open_url(&url).map_err(|err| AppError::Internal(err.to_string()))
+}
+
+/// Opens a file of the working copy (`path` as the other commands give it), at `line` when
+/// given, in the editor chosen in the settings. A bare repository has no files to open.
+#[tauri::command]
+#[specta::specta]
+pub async fn open_in_editor(
+    state: State<'_, AppState>,
+    session_id: String,
+    path: String,
+    line: Option<u32>,
+    editor: EditorChoice,
+) -> Result<(), AppError> {
+    let session = state.get(&session_id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let repo = session.repo.to_thread_local();
+        let workdir = repo
+            .workdir()
+            .ok_or_else(|| AppError::Internal("a bare repository has no working copy".into()))?;
+        let file = crate::editor::file_in_workdir(workdir, &path)?;
+        crate::editor::open(&editor, &file, line)
+    })
+    .await
+    .map_err(|err| AppError::Internal(err.to_string()))?
+}
+
+/// Which known editors are installed, and the one "Automatic" opens.
+#[tauri::command]
+#[specta::specta]
+pub async fn editors_status() -> Result<EditorsStatus, AppError> {
+    tauri::async_runtime::spawn_blocking(crate::editor::editors_status)
+        .await
+        .map_err(|err| AppError::Internal(err.to_string()))
 }
 
 /// The user's system language (a BCP 47 tag such as "it-IT"), for the default UI language.
