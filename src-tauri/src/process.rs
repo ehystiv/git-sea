@@ -1,6 +1,5 @@
-//! Running the external programs git-sea uses (`git`, `gh`, `glab`, the browser, the
-//! editor) the same way on
-//! macOS, Linux and Windows.
+//! Running the external programs git-sea uses (`git`, `gh`, `glab`, the browser, the editor)
+//! the same way on macOS, Linux and Windows.
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};

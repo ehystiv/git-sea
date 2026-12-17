@@ -283,7 +283,11 @@ pub fn file_in_workdir(workdir: &Path, path: &str) -> Result<PathBuf, AppError> 
             "not a path inside the repository: {path}"
         )));
     }
-    let file = workdir.join(relative);
+    // Joined a component at a time, so the path has the system's separators (`\\` on Windows,
+    // which `explorer` needs).
+    let file = relative
+        .components()
+        .fold(workdir.to_path_buf(), |file, part| file.join(part));
     if !file.exists() {
         return Err(AppError::PathNotFound(file.to_string_lossy().into_owned()));
     }
