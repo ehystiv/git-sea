@@ -10,6 +10,7 @@ import { LineHistoryView } from "./LineHistoryView";
 import { useLineHistory } from "./useCommitDetails";
 import { highlightLines } from "./highlight";
 import { LineNumber, type Permalinks } from "../files/PermalinkControls";
+import type { EditorOpener } from "../editor/useEditor";
 import styles from "./BlameView.module.css";
 
 /** Lines rendered before the user asks for the rest, as in the diff. */
@@ -25,9 +26,11 @@ interface BlameViewProps {
   onSelectCommit: (id: string) => void;
   /** Lets the line numbers copy a web link to their line. */
   links?: Permalinks | null;
+  /** Opens the selected lines in the editor. */
+  editor?: EditorOpener | null;
 }
 
-export function BlameView({ sessionId, blame, commitId, onSelectCommit, links = null }: BlameViewProps) {
+export function BlameView({ sessionId, blame, commitId, onSelectCommit, links = null, editor = null }: BlameViewProps) {
   const m = useT();
   const [showAll, setShowAll] = useState(false);
   /** The lines the text selection covers. */
@@ -90,18 +93,30 @@ export function BlameView({ sessionId, blame, commitId, onSelectCommit, links = 
     <div ref={root} className={`${styles.blame} selectable`}>
       {picked && (
         <div className={styles.pick}>
-          <button
-            type="button"
-            // Keeps the text selection while the button is pressed.
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              setRange(picked);
-              setPicked(null);
-              document.getSelection()?.removeAllRanges();
-            }}
-          >
-            {m.lineHistory.open(picked.start, picked.end)}
-          </button>
+          <div className={styles.pickButtons}>
+            <button
+              type="button"
+              // Keeps the text selection while the button is pressed.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setRange(picked);
+                setPicked(null);
+                document.getSelection()?.removeAllRanges();
+              }}
+            >
+              {m.lineHistory.open(picked.start, picked.end)}
+            </button>
+            {editor && (
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                title={m.editor.openAtLine(picked.start, editor.editor)}
+                onClick={() => editor.open(blame.path, picked.start)}
+              >
+                {m.editor.openLine(picked.start)}
+              </button>
+            )}
+          </div>
         </div>
       )}
       {shown.map((row) => {

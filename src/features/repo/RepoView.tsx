@@ -1178,6 +1178,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
                 onClose={() => setCompare(null)}
                 onFileHistory={showFileHistory}
                 onOpenRepo={onOpenRepo}
+                hasWorkdir={!repo.isBare}
                 fromBase={compare?.fromBase ?? false}
                 onFromBase={setFromBase}
                 lookup={(id) => index.commits[index.indexOf(id) ?? -1] ?? null}
@@ -1195,6 +1196,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
                 onFileHistory={showFileHistory}
                 onClose={() => setBrowse(null)}
                 onOpenRepo={onOpenRepo}
+                hasWorkdir={!repo.isBare}
                 web={web}
               />
             ) : (
@@ -1209,6 +1211,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
                 onBrowseFiles={openFiles}
                 links={messageLinks}
                 onOpenRepo={onOpenRepo}
+                hasWorkdir={!repo.isBare}
               />
             )}
           </div>

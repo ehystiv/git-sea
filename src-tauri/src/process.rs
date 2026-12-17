@@ -1,8 +1,9 @@
-//! Running the external programs git-sea uses (`git`, `gh`, `glab`, the browser) the same way on
+//! Running the external programs git-sea uses (`git`, `gh`, `glab`, the browser, the
+//! editor) the same way on
 //! macOS, Linux and Windows.
 
 use std::ffi::OsStr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// Searched after PATH: an app started from the Finder or a desktop launcher gets a minimal one.
@@ -41,6 +42,21 @@ pub fn find(name: &str) -> Option<PathBuf> {
     candidates(name).next()
 }
 
+/// The first installed copy of a program that may be a script: on Windows `name.exe`, then
+/// `name.cmd` (as VS Code installs `code`).
+pub fn find_launcher(name: &str) -> Option<PathBuf> {
+    find(name).or_else(|| {
+        if !cfg!(windows) {
+            return None;
+        }
+        let file = format!("{name}.cmd");
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        std::env::split_paths(&path)
+            .map(|dir| dir.join(&file))
+            .find(|p| p.is_file())
+    })
+}
+
 /// A command for `program` that, on Windows, does not open a console window.
 pub fn command(program: impl AsRef<OsStr>) -> Command {
     #[allow(unused_mut)]
@@ -75,6 +91,22 @@ pub fn open_url(url: &str) -> std::io::Result<()> {
         c
     };
     open.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+}
+
+/// Opens `file` with the app the system associates with it.
+pub fn open_path(file: &Path) -> std::io::Result<()> {
+    #[cfg(target_os = "macos")]
+    let mut open = command("/usr/bin/open");
+    #[cfg(windows)]
+    let mut open = command("explorer");
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let mut open = command("xdg-open");
+    open.arg(file)
+        .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()

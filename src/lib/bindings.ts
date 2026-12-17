@@ -135,6 +135,13 @@ export const commands = {
 	saveExport: (fileName: string, base64: string, format: ExportFormat) => typedError<string | null, AppError>(__TAURI_INVOKE("save_export", { fileName, base64, format })),
 	/**  Opens a web page (a CI run) in the default browser. Only `https` links are opened. */
 	openUrl: (url: string) => typedError<null, AppError>(__TAURI_INVOKE("open_url", { url })),
+	/**
+	 *  Opens a file of the working copy (`path` as the other commands give it), at `line` when
+	 *  given, in the editor chosen in the settings. A bare repository has no files to open.
+	 */
+	openInEditor: (sessionId: string, path: string, line: number | null, editor: EditorChoice) => typedError<null, AppError>(__TAURI_INVOKE("open_in_editor", { sessionId, path, line, editor })),
+	/**  Which known editors are installed, and the one "Automatic" opens. */
+	editorsStatus: () => typedError<EditorsStatus, AppError>(__TAURI_INVOKE("editors_status")),
 	/**  The user's system language (a BCP 47 tag such as "it-IT"), for the default UI language. */
 	systemLocale: () => __TAURI_INVOKE<string | null>("system_locale"),
 	/**  Sets the language of the native menu and of the messages the backend sends. */
@@ -170,7 +177,9 @@ export type AppError = { kind: "PathNotFound"; message: string } | { kind: "NotA
  *  Objects the command needed are not stored locally because the repository is a partial
  *  clone (`--filter=tree:0`, `--filter=blob:none`…), and this app does not fetch them.
  */
-{ kind: "MissingObjects"; message: string } | { kind: "Internal"; message: string };
+{ kind: "MissingObjects"; message: string } | 
+/**  The editor chosen in the settings is not installed; the message is its command. */
+{ kind: "EditorNotFound"; message: string } | { kind: "Internal"; message: string };
 
 /**
  *  What the blame view shows about a commit, so commits outside the loaded graph (the branch
@@ -424,6 +433,30 @@ export type EdgeKind =
 "MergeIn" | 
 /**  The commit's lane (`from_lane`) reaching the lane (`to_lane`) of a non-first parent. */
 "ForkOut";
+
+/**  The editors git-sea knows how to open at a line. */
+export type Editor = "VsCode" | "VsCodium" | "Cursor" | "Zed" | "Sublime";
+
+/**  The editor the user picked in the settings. */
+export type EditorChoice = 
+/**
+ *  `$VISUAL` or `$EDITOR` when it names a known editor, else the first known one installed,
+ *  else the app the system opens the file with.
+ */
+{ kind: "Auto" } | { kind: "Known"; value: Editor } | 
+/**  The app the system opens the file with; it does not go to the line. */
+{ kind: "System" } | 
+/**
+ *  A command line, with `{file}` and `{line}` replaced; the file is added at the end when
+ *  `{file}` is missing.
+ */
+{ kind: "Custom"; value: string };
+
+/**  What the settings show: which known editors are installed, and the one `Auto` picks. */
+export type EditorsStatus = {
+	installed: Editor[],
+	auto: Editor | null,
+};
 
 export type EntryKind = "File" | 
 /**  A file with the executable bit. */

@@ -18,6 +18,10 @@ import { isHttps, parseProjects, trackerUrl } from "../details/messageLinks";
 import { useTrackers } from "../details/trackersStore";
 import { useOnboarding } from "../onboarding/onboardingStore";
 import { useSettings } from "./settingsStore";
+import { EDITORS, editorName } from "../editor/editor";
+import { useEditorChoice } from "../editor/editorStore";
+import { useEditorsStatus } from "../editor/useEditor";
+import type { EditorChoice } from "../../lib/bindings";
 import styles from "./SettingsDialog.module.css";
 
 /** Past this many choices the language picker is a menu: one row of buttons would not fit. */
@@ -106,6 +110,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
           <p className={styles.hint}>{m.settings.autoFetchHint}</p>
         </section>
 
+        <EditorSection />
+
         <TrackerSection />
 
         <UpdatesSection />
@@ -119,6 +125,66 @@ function Dialog({ onClose }: { onClose: () => void }) {
         <DiagnosticsSection />
       </div>
     </div>
+  );
+}
+
+/** The editor that opens files of the working copy. */
+function EditorSection() {
+  const m = useT();
+  const choice = useEditorChoice((s) => s.choice);
+  const setChoice = useEditorChoice((s) => s.setChoice);
+  const status = useEditorsStatus();
+  // Kept while another choice is picked, so the command is not lost.
+  const [command, setCommand] = useState(choice.kind === "Custom" ? choice.value : "");
+  const installed = status.data?.installed;
+  const auto = status.data?.auto ?? null;
+
+  const value = choice.kind === "Known" ? `Known:${choice.value}` : choice.kind;
+  function pick(next: string) {
+    const editor = EDITORS.find((e) => next === `Known:${e}`);
+    const picked: EditorChoice = editor
+      ? { kind: "Known", value: editor }
+      : next === "Custom"
+        ? { kind: "Custom", value: command }
+        : next === "System"
+          ? { kind: "System" }
+          : { kind: "Auto" };
+    setChoice(picked);
+  }
+
+  return (
+    <section className={styles.row}>
+      <h3 id="settings-editor">{m.settings.editor}</h3>
+      <select className={styles.select} aria-labelledby="settings-editor" value={value} onChange={(e) => pick(e.target.value)}>
+        <option value="Auto">{m.settings.editorAuto(auto ? editorName(auto) : null)}</option>
+        {EDITORS.map((editor) => (
+          <option key={editor} value={`Known:${editor}`}>
+            {installed && !installed.includes(editor) ? m.settings.editorMissing(editorName(editor)) : editorName(editor)}
+          </option>
+        ))}
+        <option value="System">{m.settings.editorSystem}</option>
+        <option value="Custom">{m.settings.editorCustom}</option>
+      </select>
+      {choice.kind === "Custom" && (
+        <>
+          <label className={styles.field}>
+            <span>{m.settings.editorCommand}</span>
+            <input
+              type="text"
+              spellCheck={false}
+              value={command}
+              placeholder={m.settings.editorCommandPlaceholder}
+              onChange={(e) => {
+                setCommand(e.target.value);
+                setChoice({ kind: "Custom", value: e.target.value });
+              }}
+            />
+          </label>
+          <p className={styles.hint}>{m.settings.editorCommandHint}</p>
+        </>
+      )}
+      <p className={styles.hint}>{m.settings.editorHint}</p>
+    </section>
   );
 }
 

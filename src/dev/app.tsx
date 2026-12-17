@@ -329,6 +329,10 @@ let shellInstalled = false;
       case "ci_runs":
         await new Promise((resolve) => setTimeout(resolve, 300));
         return ci.runs;
+      case "editors_status":
+        return { installed: ["VsCode", "Zed"], auto: "VsCode" };
+      case "open_in_editor":
+        return null;
       case "close_repo":
       case "plugin:event|unlisten":
         return null;
