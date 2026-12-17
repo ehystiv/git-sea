@@ -2,6 +2,15 @@
 
 Every release of git-sea, generated from the commit messages.
 
+## 0.9.0 (2026-12-17)
+
+### Features
+
+- **diff:** Mark moved lines (#52)
+- **details:** List a moved submodule's commits and open it in a tab (#53)
+- **sidebar:** List the other worktrees and open them in a tab (#54)
+- **files:** Open a file or line in the editor (#55)
+
 ## 0.8.0 (2026-12-12)
 
 ### Features
