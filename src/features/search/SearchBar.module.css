@@ -25,6 +25,7 @@
   .icon { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--r-sm); color: var(--text-2); font-size: 16px; }
   .icon:not(:disabled):hover { background: var(--hover); }
   .icon:disabled { opacity: 0.4; }
+  .icon.on { color: var(--accent-text); }
   .busy { animation: pulse 900ms ease-in-out infinite alternate; }
   @keyframes pulse { to { opacity: 0.3; } }
 

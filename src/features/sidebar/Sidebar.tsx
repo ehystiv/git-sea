@@ -7,6 +7,8 @@ import type { GraphIndex } from "../graph/GraphIndex";
 import { useT } from "../../lib/i18n";
 import { CleanupSection } from "./CleanupSection";
 import { ReflogSection } from "./ReflogSection";
+import { filterSaved, type SavedSearch } from "../saved/saved";
+import { SavedSearchesSection } from "./SavedSearchesSection";
 import { inFilter } from "./refFilter";
 import { bookmarkSection, buildSections, type SidebarItem } from "./sections";
 import type { BranchDivergence } from "./upstream";
@@ -40,6 +42,12 @@ interface SidebarProps {
   /** Bookmarked commit ids, latest first. */
   bookmarks: readonly string[];
   onRemoveBookmark: (id: string) => void;
+  /** Saved searches and branch filters of the repository, latest first. */
+  savedSearches: readonly SavedSearch[];
+  /** The search and filter in use now, or null. */
+  currentSearch: SavedSearch | null;
+  onApplySaved: (saved: SavedSearch) => void;
+  onForgetSaved: (saved: SavedSearch) => void;
   /** Pull or merge requests of the remote's project; the open ones get a section. */
   pulls: PullRequestsReport | null;
   /** Right-click on a branch, remote branch or tag, at that point of the window. */
@@ -76,6 +84,10 @@ export function Sidebar({
   onDivergence,
   bookmarks,
   onRemoveBookmark,
+  savedSearches,
+  currentSearch,
+  onApplySaved,
+  onForgetSaved,
   pulls,
   onRefMenu,
   onOpenRepo,
@@ -116,7 +128,9 @@ export function Sidebar({
         <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={m.sidebar.filter} spellCheck={false} aria-label={m.sidebar.filterLabel} />
       </div>
 
-      {sections.length === 0 && !ci.overview?.workflows.length && <p className={styles.none}>{filter ? m.sidebar.noResults : m.sidebar.noRefs}</p>}
+      <SavedSearchesSection saved={savedSearches} filter={filter} current={currentSearch} onApply={onApplySaved} onForget={onForgetSaved} />
+
+      {sections.length === 0 && filterSaved(savedSearches, filter).length === 0 && !ci.overview?.workflows.length && <p className={styles.none}>{filter ? m.sidebar.noResults : m.sidebar.noRefs}</p>}
 
       {sections.map((section) => {
         const open = !collapsed.has(section.id);
