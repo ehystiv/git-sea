@@ -370,6 +370,19 @@ export const en = {
     open: "Click to open it in a new tab",
   },
 
+  saved: {
+    title: "Saved searches",
+    hint: "Searches and branch filters saved for this repository. Click one to apply it.",
+    only: (refs: string) => `Only ${refs}`,
+    save: "Save the search",
+    saveTitle: "Save this search and the branch filter, to apply them again from the sidebar or the command palette",
+    forget: "Forget the saved search",
+    forgetLabel: (name: string) => `Forget the saved search ${name}`,
+    saveCommand: "Save the search and the branch filter",
+    forgetCommand: "Forget the current saved search",
+    apply: (name: string) => `Apply the saved search: ${name}`,
+  },
+
   cleanup: {
     title: "Cleanup",
     hint: "Only listed: git-sea never deletes. Copy a command to run it yourself.",

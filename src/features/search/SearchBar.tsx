@@ -28,10 +28,13 @@ interface SearchBarProps {
   onPick: (id: string) => void;
   /** Bumped to move the focus back into the field (`/` while it is already open). */
   focusSignal: number;
+  /** Whether the current search and branch filter are saved; null when there is nothing to save. */
+  saved: boolean | null;
+  onToggleSaved: () => void;
 }
 
 /** Find-in-history bar floating over the canvas, with the matches listed under it. */
-export function SearchBar({ value, onChange, onClose, search, scope, index, current, targets, onStep, onPick, focusSignal }: SearchBarProps) {
+export function SearchBar({ value, onChange, onClose, search, scope, index, current, targets, onStep, onPick, focusSignal, saved, onToggleSaved }: SearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(true);
@@ -117,6 +120,20 @@ export function SearchBar({ value, onChange, onClose, search, scope, index, curr
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
+        {saved !== null && (
+          <button
+            type="button"
+            className={`${styles.icon} ${saved ? styles.on : ""}`}
+            aria-pressed={saved}
+            aria-label={saved ? m.saved.forget : m.saved.save}
+            title={saved ? m.saved.forget : m.saved.saveTitle}
+            onClick={onToggleSaved}
+          >
+            <svg viewBox="0 0 24 24" width="13" height="13" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+          </button>
+        )}
         <button type="button" className={styles.icon} aria-label={m.search.close} title={m.search.closeTitle} onClick={onClose}>
           ×
         </button>

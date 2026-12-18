@@ -50,6 +50,8 @@ import { useT, type Messages } from "../../lib/i18n";
 import { headCommitId } from "./head";
 import { normalizePath } from "../../app/tabsLogic";
 import { useBookmarks } from "../bookmarks/bookmarksStore";
+import { currentSearch, isSaved, savedOf, type SavedSearch } from "../saved/saved";
+import { useSavedSearches } from "../saved/savedStore";
 import { commitMenuItems } from "./commitMenu";
 import { emptyHistory, go, visit, type SelectionHistory } from "./history";
 import { useRepoWeb } from "./useRepoWeb";
@@ -335,6 +337,17 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
   const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
   const toggleBookmarkOf = useCallback((id: string) => toggleBookmark(repoKey, id), [toggleBookmark, repoKey]);
 
+  // Saved searches and branch filters, kept per repository across launches.
+  const savedSearches = useSavedSearches((s) => savedOf(s.all, repoKey));
+  const toggleSavedSearch = useSavedSearches((s) => s.toggle);
+  const forgetSavedSearch = useSavedSearches((s) => s.remove);
+  const current = useMemo(() => currentSearch(searchOpen ? searchText : "", branchFilter), [searchOpen, searchText, branchFilter]);
+  const currentSaved = useMemo(() => isSaved(savedSearches, current), [savedSearches, current]);
+  const toggleCurrentSaved = useCallback(() => {
+    if (current !== null) toggleSavedSearch(repoKey, current);
+  }, [current, toggleSavedSearch, repoKey]);
+  const forgetSaved = useCallback((saved: SavedSearch) => forgetSavedSearch(repoKey, saved), [forgetSavedSearch, repoKey]);
+
   // Right-click on a commit, in any view.
   const [menu, setMenu] = useState<{ commit: CommitSummary; x: number; y: number } | null>(null);
   const openMenu = useCallback((commit: CommitSummary, x: number, y: number) => setMenu({ commit, x, y }), []);
@@ -419,6 +432,18 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
     setSearchOpen(false);
     setSearchText("");
   }, []);
+  const applySaved = useCallback(
+    (saved: SavedSearch) => {
+      setBranchFilter(saved.filter ? saved.filter.map((f) => ({ ...f })) : null);
+      if (saved.search === "") {
+        closeSearch();
+      } else {
+        setSearchText(saved.search);
+        openSearch();
+      }
+    },
+    [closeSearch, openSearch],
+  );
   // The history of a file is a path search, so the search bar can step through it.
   const showFileHistory = useCallback(
     (path: string) => {
@@ -679,6 +704,8 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
     toggleFilter,
     showOnly: (ref) => setBranchFilter([ref]),
     clearFilter: () => setBranchFilter(null),
+    toggleSaved: toggleCurrentSaved,
+    applySaved,
     focusWorkflow: setCiFocus,
     openUrl,
     refreshCi: ci.refreshRuns,
@@ -720,6 +747,9 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
         canCollapse: (projection?.expandedCount ?? 0) > 0,
         firstParent,
         branchFilter,
+        savedSearches,
+        canSave: current !== null,
+        currentSaved,
         ci: ciCommands,
       },
       actions,
@@ -830,6 +860,10 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
         onDivergence={showDivergence}
         bookmarks={bookmarks}
         onRemoveBookmark={toggleBookmarkOf}
+        savedSearches={savedSearches}
+        currentSearch={current}
+        onApplySaved={applySaved}
+        onForgetSaved={forgetSaved}
         pulls={pulls.data ?? null}
         onRefMenu={openRefMenu}
         onOpenRepo={onOpenRepo}
@@ -1140,6 +1174,8 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
               onStep={stepSearch}
               onPick={selectById}
               focusSignal={searchFocus}
+              saved={current === null ? null : currentSaved}
+              onToggleSaved={toggleCurrentSaved}
             />
           )}
         </div>

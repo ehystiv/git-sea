@@ -367,6 +367,19 @@ export const it: Messages = {
     open: "Clicca per aprirlo in una nuova scheda",
   },
 
+  saved: {
+    title: "Ricerche salvate",
+    hint: "Ricerche e filtri dei branch salvati per questo repository. Clicca per applicarne uno.",
+    only: (refs) => `Solo ${refs}`,
+    save: "Salva la ricerca",
+    saveTitle: "Salva questa ricerca e il filtro dei branch, per riapplicarli dalla barra laterale o dalla palette dei comandi",
+    forget: "Dimentica la ricerca salvata",
+    forgetLabel: (name) => `Dimentica la ricerca salvata ${name}`,
+    saveCommand: "Salva la ricerca e il filtro dei branch",
+    forgetCommand: "Dimentica la ricerca salvata corrente",
+    apply: (name) => `Applica la ricerca salvata: ${name}`,
+  },
+
   cleanup: {
     title: "Pulizia",
     hint: "Solo un elenco: git-sea non cancella niente. Copia un comando per eseguirlo tu.",

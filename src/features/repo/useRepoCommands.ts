@@ -8,6 +8,7 @@ import type { GraphIndex } from "../graph/GraphIndex";
 import type { PaletteSource } from "../palette/paletteStore";
 import type { PaletteCommand } from "../palette/rank";
 import { matchCommits, textQuery } from "../search/query";
+import { describeSaved, savedKey, type SavedSearch } from "../saved/saved";
 import { inFilter } from "../sidebar/refFilter";
 import type { BranchDivergence } from "../sidebar/upstream";
 
@@ -64,6 +65,12 @@ export interface RepoCommandState {
   /** The graph shows only the first-parent chain. */
   firstParent: boolean;
   branchFilter: RefFilter[] | null;
+  /** Saved searches and branch filters of the repository, latest first. */
+  savedSearches: readonly SavedSearch[];
+  /** There is a search or a branch filter to save. */
+  canSave: boolean;
+  /** The current search and filter are saved. */
+  currentSaved: boolean;
   ci: {
     workflows: CiWorkflow[];
     focus: number | null;
@@ -111,6 +118,9 @@ export interface RepoCommandActions {
   toggleFilter: (ref: RefFilter) => void;
   showOnly: (ref: RefFilter) => void;
   clearFilter: () => void;
+  /** Saves the current search and branch filter, or forgets them if they are saved. */
+  toggleSaved: () => void;
+  applySaved: (saved: SavedSearch) => void;
   focusWorkflow: (id: number | null) => void;
   openUrl: (url: string) => void;
   refreshCi: () => void;
@@ -119,7 +129,7 @@ export interface RepoCommandActions {
 
 /** What the active repository offers to the command palette. Null for a tab in the background. */
 export function useRepoCommands(active: boolean, state: RepoCommandState, actions: RepoCommandActions): PaletteSource | null {
-  const { index, version, mode, panelOpen, sidebarCollapsed, flow, sea, typeColors, ancestors, hasSelection, comparing, browsing, divergences, divergenceOf, bookmarks, selectionBookmarked, canGoBack, canGoForward, canCollapse, firstParent, branchFilter, ci } = state;
+  const { index, version, mode, panelOpen, sidebarCollapsed, flow, sea, typeColors, ancestors, hasSelection, comparing, browsing, divergences, divergenceOf, bookmarks, selectionBookmarked, canGoBack, canGoForward, canCollapse, firstParent, branchFilter, savedSearches, canSave, currentSaved, ci } = state;
   const m = useT();
 
   return useMemo(() => {
@@ -222,6 +232,16 @@ export function useRepoCommands(active: boolean, state: RepoCommandState, action
       add({ id: `ci:token:${provider}`, title: m.commands.setToken(PROVIDER_LABEL[provider]), keywords: "ci token portachiavi keychain accesso access api", run: () => actions.askToken(provider) }, g.ci);
     }
     if (branchFilter) add({ id: "filter:clear", title: m.commands.showAllBranches, keywords: "filtro filter togli rimuovi clear", run: actions.clearFilter }, g.filter);
+    if (canSave) {
+      add(
+        { id: "saved:toggle", title: currentSaved ? m.saved.forgetCommand : m.saved.saveCommand, keywords: "salva save ricerca search filtro filter preferiti favorites", run: actions.toggleSaved },
+        g.filter,
+      );
+    }
+    for (const saved of savedSearches) {
+      const { label, detail } = describeSaved(saved, m);
+      add({ id: `saved:${savedKey(saved)}`, title: m.saved.apply(label), detail: detail ?? undefined, keywords: "ricerca salvata saved search filtro filter applica apply", run: () => actions.applySaved(saved) }, g.filter);
+    }
 
     const search = (query: string): PaletteCommand[] => {
       const needle = query.trim().toLowerCase();
@@ -258,5 +278,5 @@ export function useRepoCommands(active: boolean, state: RepoCommandState, action
 
     return { commands, search };
     // `version` is what tells us the (mutable) index changed.
-  }, [m, active, index, version, mode, panelOpen, sidebarCollapsed, flow, sea, typeColors, ancestors, hasSelection, comparing, browsing, divergences, divergenceOf, bookmarks, selectionBookmarked, canGoBack, canGoForward, canCollapse, firstParent, branchFilter, ci, actions]);
+  }, [m, active, index, version, mode, panelOpen, sidebarCollapsed, flow, sea, typeColors, ancestors, hasSelection, comparing, browsing, divergences, divergenceOf, bookmarks, selectionBookmarked, canGoBack, canGoForward, canCollapse, firstParent, branchFilter, savedSearches, canSave, currentSaved, ci, actions]);
 }
