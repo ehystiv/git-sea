@@ -129,3 +129,41 @@ fn a_repository_without_remotes_is_left_alone() {
     assert!(rx.recv_timeout(Duration::from_millis(500)).is_err());
     assert!(!fetcher.state().has_remotes);
 }
+
+#[test]
+fn tells_which_followed_branches_got_new_commits() {
+    let (upstream, clone) = upstream_and_clone("fetch-news");
+    git(&upstream, &["branch", "other"]);
+    git(&clone, &["fetch", "-q"]);
+    for message in ["second", "third"] {
+        git(&upstream, &["commit", "-q", "--allow-empty", "-m", message]);
+    }
+    // A remote branch no local branch follows is left out.
+    git(&upstream, &["checkout", "-q", "other"]);
+    git(
+        &upstream,
+        &["commit", "-q", "--allow-empty", "-m", "elsewhere"],
+    );
+
+    let (tx, rx) = mpsc::channel();
+    let fetcher = Fetcher::start(&gix::open(&clone).unwrap(), move || {
+        let _ = tx.send(());
+    });
+    for _ in 0..2 {
+        rx.recv_timeout(Duration::from_secs(30))
+            .expect("fetch state change");
+    }
+    let news = fetcher.state().new_commits;
+    assert_eq!(news.len(), 1, "{news:?}");
+    assert_eq!(news[0].branch, "main");
+    assert_eq!(news[0].upstream, "origin/main");
+    assert_eq!(news[0].commits, 2);
+
+    // A fetch that brings nothing clears them.
+    fetcher.fetch_now();
+    for _ in 0..2 {
+        rx.recv_timeout(Duration::from_secs(30))
+            .expect("fetch state change");
+    }
+    assert!(fetcher.state().new_commits.is_empty());
+}

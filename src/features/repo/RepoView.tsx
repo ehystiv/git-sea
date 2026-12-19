@@ -48,6 +48,8 @@ import { blobToBase64 } from "../graph/snapshot";
 import { commands } from "../../lib/bindings";
 import { useT, type Messages } from "../../lib/i18n";
 import { headCommitId } from "./head";
+import { headBranch } from "../notifications/notices";
+import { useChangeNotifications } from "../notifications/useChangeNotifications";
 import { normalizePath } from "../../app/tabsLogic";
 import { useBookmarks } from "../bookmarks/bookmarksStore";
 import { currentSearch, isSaved, savedOf, type SavedSearch } from "../saved/saved";
@@ -252,6 +254,10 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
     setCiCommit(id);
     setPanelOpen(true);
   }, []);
+
+  // System notifications, when on: new commits on followed branches, failed CI on HEAD's branch.
+  const headBranchName = useMemo(() => headBranch([...index.refs.values()].flat()), [index, stream.version]);
+  useChangeNotifications(repo.name, remote.state, ciRuns, headBranchName);
 
   // Pull or merge requests of the remote's project, drawn on their commits.
   const pulls = usePullRequests(repo.sessionId, visible);

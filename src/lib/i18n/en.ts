@@ -909,6 +909,14 @@ export const en = {
     openDir: "Show what is inside",
     showChanges: "Show the commits that changed it",
   },
+  notifications: {
+    title: "Notifications",
+    enable: "Notify me about my branches",
+    hint: "A system notification when a background fetch brings new commits to a branch you follow (a local branch with an upstream), or when CI fails on the branch you are on. Only while git-sea is not in front.",
+    denied: "The system does not allow notifications from git-sea: allow them in the system settings, then turn this on again.",
+    newCommits: (n: number, upstream: string) => (n === 1 ? `1 new commit on ${upstream}` : `${n} new commits on ${upstream}`),
+    ciFailed: (workflow: string, branch: string) => `${workflow} failed on ${branch}`,
+  },
 };
 
 export type Messages = typeof en;

@@ -17,6 +17,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 use specta::Type;
 
+use crate::git::upstream::{Upstream, list_upstreams};
+
 /// Time between two fetches.
 pub const INTERVAL: Duration = Duration::from_secs(180);
 /// Whether fetches start by themselves (at open and every `INTERVAL`). When off, only a fetch
@@ -45,7 +47,24 @@ pub struct FetchState {
     pub last_success_ms: Option<f64>,
     /// Why the last fetch failed; cleared by the next one that works.
     pub last_error: Option<String>,
+    /// Upstreams of local branches that the last successful fetch moved, with what it brought.
+    pub new_commits: Vec<FetchedBranch>,
 }
+
+/// An upstream of a local branch that a fetch moved: someone pushed to the branch you follow.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FetchedBranch {
+    /// Short name of the local branch (`main`).
+    pub branch: String,
+    /// Short name of its remote-tracking branch (`origin/main`).
+    pub upstream: String,
+    /// Commits the new tip has and the old one had not, at most `MAX_COUNTED`.
+    pub commits: u32,
+}
+
+/// Counting stops here: a notification says "1000 new commits" at most.
+pub const MAX_COUNTED: u32 = 1000;
 
 /// Fetches in the background for as long as it lives.
 pub struct Fetcher {
@@ -106,6 +125,7 @@ fn lock(state: &Mutex<FetchState>) -> std::sync::MutexGuard<'_, FetchState> {
 fn run_once(dir: &Path, state: &Mutex<FetchState>, on_change: &impl Fn()) {
     lock(state).running = true;
     on_change();
+    let before = upstream_tips(dir);
     let result = fetch(dir);
     {
         let mut state = lock(state);
@@ -114,6 +134,7 @@ fn run_once(dir: &Path, state: &Mutex<FetchState>, on_change: &impl Fn()) {
             Ok(()) => {
                 state.last_error = None;
                 state.last_success_ms = Some(now_ms());
+                state.new_commits = fetched_branches(dir, &before);
             }
             Err(message) => {
                 tracing::info!(%message, "fetch failed");
@@ -122,6 +143,68 @@ fn run_once(dir: &Path, state: &Mutex<FetchState>, on_change: &impl Fn()) {
         }
     }
     on_change();
+}
+
+/// The tip of each upstream (remote-tracking branch) of a local branch, as it is now. Branches
+/// that follow another local branch are left out: a fetch never moves them.
+pub fn upstream_tips(dir: &Path) -> Vec<(Upstream, gix::ObjectId)> {
+    let Ok(repo) = gix::open(dir) else {
+        return Vec::new();
+    };
+    let Ok(upstreams) = list_upstreams(&repo) else {
+        return Vec::new();
+    };
+    upstreams
+        .into_iter()
+        .filter_map(|u| {
+            let id = remote_tip(&repo, &u.upstream)?;
+            Some((u, id))
+        })
+        .collect()
+}
+
+/// The upstreams in `before` whose tip has moved since, with the commits the new tip brought.
+/// A branch that was rewound (no new commits) or deleted is left out.
+pub fn fetched_branches(dir: &Path, before: &[(Upstream, gix::ObjectId)]) -> Vec<FetchedBranch> {
+    let Ok(repo) = gix::open(dir) else {
+        return Vec::new();
+    };
+    before
+        .iter()
+        .filter_map(|(u, old)| {
+            let new = remote_tip(&repo, &u.upstream)?;
+            if new == *old {
+                return None;
+            }
+            let commits = count_new(&repo, new, *old);
+            (commits > 0).then(|| FetchedBranch {
+                branch: u.branch.clone(),
+                upstream: u.upstream.clone(),
+                commits,
+            })
+        })
+        .collect()
+}
+
+fn remote_tip(repo: &gix::Repository, upstream: &str) -> Option<gix::ObjectId> {
+    let name = format!("refs/remotes/{upstream}");
+    let mut reference = repo.try_find_reference(name.as_str()).ok()??;
+    reference.peel_to_id().ok().map(|id| id.detach())
+}
+
+/// Commits reachable from `tip` and not from `old`, at most `MAX_COUNTED`.
+fn count_new(repo: &gix::Repository, tip: gix::ObjectId, old: gix::ObjectId) -> u32 {
+    let Ok(walk) = repo.rev_walk([tip]).with_hidden([old]).all() else {
+        return 0;
+    };
+    let mut count = 0;
+    for info in walk {
+        if info.is_err() || count == MAX_COUNTED {
+            break;
+        }
+        count += 1;
+    }
+    count
 }
 
 fn now_ms() -> f64 {
