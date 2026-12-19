@@ -475,6 +475,18 @@ export type FetchState = {
 	lastSuccessMs: number | null,
 	/**  Why the last fetch failed; cleared by the next one that works. */
 	lastError: string | null,
+	/**  Upstreams of local branches that the last successful fetch moved, with what it brought. */
+	newCommits: FetchedBranch[],
+};
+
+/**  An upstream of a local branch that a fetch moved: someone pushed to the branch you follow. */
+export type FetchedBranch = {
+	/**  Short name of the local branch (`main`). */
+	branch: string,
+	/**  Short name of its remote-tracking branch (`origin/main`). */
+	upstream: string,
+	/**  Commits the new tip has and the old one had not, at most `MAX_COUNTED`. */
+	commits: number,
 };
 
 export type FileActivity = {

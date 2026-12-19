@@ -6,6 +6,7 @@ import { useAppVersion } from "../updates/UpdateDialog";
 import { useUpdates } from "../updates/updatesStore";
 import { LANGUAGE_CHOICES, languageName, parseChoice, useLanguage, useSystemLanguage, useT, type LanguageChoice } from "../../lib/i18n";
 import { useAutoFetch } from "../../lib/autoFetch";
+import { useNotifications } from "../notifications/notificationsStore";
 import { IS_MAC } from "../../lib/platform";
 import { useTheme } from "../../lib/theme";
 import { THEME_MODES, type ThemeMode } from "../../lib/themeLogic";
@@ -110,6 +111,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
           <p className={styles.hint}>{m.settings.autoFetchHint}</p>
         </section>
 
+        <NotificationsSection />
+
         <EditorSection />
 
         <TrackerSection />
@@ -125,6 +128,24 @@ function Dialog({ onClose }: { onClose: () => void }) {
         <DiagnosticsSection />
       </div>
     </div>
+  );
+}
+
+/** System notifications about the user's branches. */
+function NotificationsSection() {
+  const m = useT();
+  const enabled = useNotifications((s) => s.enabled);
+  const denied = useNotifications((s) => s.denied);
+  const setEnabled = useNotifications((s) => s.setEnabled);
+  return (
+    <section className={styles.row}>
+      <h3>{m.notifications.title}</h3>
+      <label className={styles.check}>
+        <input type="checkbox" checked={enabled} onChange={(e) => void setEnabled(e.target.checked)} />
+        {m.notifications.enable}
+      </label>
+      <p className={styles.hint}>{denied ? m.notifications.denied : m.notifications.hint}</p>
+    </section>
   );
 }
 

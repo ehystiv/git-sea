@@ -906,4 +906,12 @@ export const it: Messages = {
     openDir: "Mostra cosa contiene",
     showChanges: "Mostra i commit che l'hanno cambiato",
   },
+  notifications: {
+    title: "Notifiche",
+    enable: "Avvisami sui miei branch",
+    hint: "Una notifica di sistema quando il fetch in background porta nuovi commit su un branch che segui (un branch locale con upstream), o quando la CI fallisce sul branch in cui sei. Solo mentre git-sea non è in primo piano.",
+    denied: "Il sistema non permette le notifiche di git-sea: abilitale nelle impostazioni di sistema, poi riattiva questa opzione.",
+    newCommits: (n, upstream) => (n === 1 ? `1 nuovo commit su ${upstream}` : `${n} nuovi commit su ${upstream}`),
+    ciFailed: (workflow, branch) => `${workflow} non riuscito su ${branch}`,
+  },
 };
