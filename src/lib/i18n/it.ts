@@ -680,6 +680,19 @@ export const it: Messages = {
     openTitle: "Apri il repository del sottomodulo in una nuova scheda",
   },
 
+  image: {
+    before: "Prima",
+    after: "Dopo",
+    added: "Aggiunta",
+    deleted: "Eliminata",
+    alt: (path) => `Immagine ${path}`,
+    dimensions: (width, height) => `${width} × ${height} px`,
+    tooLarge: (size) => `Immagine troppo grande per l'anteprima (${size}).`,
+    larger: (size) => `${size} in più`,
+    smaller: (size) => `${size} in meno`,
+    sameSize: "Stessa dimensione",
+  },
+
   diff: {
     showAll: (n) => `Mostra tutte le ${n} righe`,
     truncated: "Differenze troncate: file molto lungo.",

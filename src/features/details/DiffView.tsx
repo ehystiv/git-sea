@@ -5,6 +5,7 @@ import { formatCount } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { hunkHeader, lfsNote, limitHunks, splitRows, totalLines } from "./diffModel";
 import { highlightHunks, type HunkTokens } from "./highlight";
+import { ImageDiff } from "./ImageView";
 import { moveLabel, moveOf, type MoveMarks } from "./moves";
 import { intralineRanges, markPieces, type Range } from "./wordDiff";
 import styles from "./DiffView.module.css";
@@ -90,12 +91,17 @@ export function DiffView({ diff, mode, moves = null }: { diff: FileDiff; mode: D
   }, [diff]);
 
   if (diff.lfs) return <p className={styles.note}>{lfsNote(diff.lfs, m)}</p>;
+  // An image shows as pictures; an SVG, being text, keeps its line diff under them.
+  const images = diff.images ? <ImageDiff images={diff.images} path={diff.path} /> : null;
+  if (images && (diff.binary || diff.tooLarge || diff.hunks.length === 0)) return images;
   if (diff.binary) return <p className={styles.note}>{m.diff.binary}</p>;
   if (diff.tooLarge) return <p className={styles.note}>{m.diff.tooLarge}</p>;
   if (diff.hunks.length === 0) return <p className={styles.note}>{m.diff.noChanges}</p>;
 
   return (
-    <div className={`${styles.diff} selectable`}>
+    <>
+      {images}
+      <div className={`${styles.diff} selectable`}>
       {hunks.map((hunk, h) => (
         <section key={h} className={styles.hunk}>
           <div className={styles.hunkHeader}>{hunkHeader(hunk)}</div>
@@ -135,7 +141,8 @@ export function DiffView({ diff, mode, moves = null }: { diff: FileDiff; mode: D
           )}
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }
 

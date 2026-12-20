@@ -13,6 +13,7 @@ use crate::git::diff::{
     ChangeStatus, FileChange, FileDiff, MAX_BLOB_BYTES, MAX_STATS_FILES, blob_at, content_diff,
     content_stats, git,
 };
+use crate::git::image;
 
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -268,13 +269,18 @@ pub fn worktree_diff(
         submodule: false,
     };
     match contents(repo, &change, staged)? {
-        (Some(old), Some(new)) => Ok(content_diff(path, &old, &new)),
+        (Some(old), Some(new)) => {
+            let mut diff = content_diff(path, &old, &new);
+            diff.images = image::image_pair(path, old_path.unwrap_or(path), &old, &new);
+            Ok(diff)
+        }
         _ => Ok(FileDiff {
             path: path.to_owned(),
             binary: false,
             too_large: true,
             truncated: false,
             lfs: None,
+            images: None,
             hunks: Vec::new(),
         }),
     }

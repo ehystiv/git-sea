@@ -27,6 +27,16 @@ const callbacks = new Map<number, (message: unknown) => void>();
 const TOTAL = ["function total(items) {", "  return items.reduce((sum, item) => sum + item.price, 0);", "}"];
 let nextCallback = 1;
 
+/** The two sides of a made-up logo that the fake commits change, as SVG. */
+const LOGO = [
+  `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120"><path d="M10 80 Q40 50 80 80 T150 80" fill="none" stroke="#3b82f6" stroke-width="8"/><circle cx="120" cy="35" r="18" fill="#f59e0b"/></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120"><path d="M10 70 Q40 30 80 70 T150 70" fill="none" stroke="#0ea5e9" stroke-width="10"/><path d="M10 95 Q40 70 80 95 T150 95" fill="none" stroke="#14b8a6" stroke-width="6"/><circle cx="125" cy="30" r="14" fill="#f97316"/></svg>`,
+];
+function logoImage(side: 0 | 1) {
+  const svg = LOGO[side] ?? "";
+  return { format: "Svg", size: svg.length, dataUrl: `data:image/svg+xml;base64,${btoa(svg)}` };
+}
+
 /** Commits reachable from the refs of the filter (or from one commit), in walk order. */
 function reachable(only: RefFilter[] | string): Set<number> {
   const position = new Map(dump.commits.map((c, i) => [c.id, i]));
@@ -200,6 +210,7 @@ let shellInstalled = false;
           { path: "src/app.ts", oldPath: null, status: "Modified", additions: 2, deletions: 1, binary: false, submodule: false },
           { path: "src/gone.ts", oldPath: null, status: "Deleted", additions: 0, deletions: 3, binary: false, submodule: false },
           { path: "vendor/lib", oldPath: null, status: "Modified", additions: null, deletions: null, binary: true, submodule: true },
+          { path: "assets/logo.svg", oldPath: null, status: "Modified", additions: 1, deletions: 1, binary: false, submodule: false },
         ];
         const coAuthors = (commit?.coAuthors ?? []).map((name) => ({ name, email: "dev@example.com" }));
         return { id: args.commitId, summary: commit?.summary ?? "", body: "", author: person, committer: person, coAuthors, note: null, parents: commit?.parents ?? [], comparedWith: null, files, statsTruncated: false };
@@ -261,17 +272,32 @@ let shellInstalled = false;
         const odd = String(args.commitId).charCodeAt(0) % 2 === 1;
         const paths = ["README.md", "package.json", "src/app.ts", "src/lib/format.ts", "src/lib/format.test.ts", "src/features/graph/draw.ts", "src/features/graph/GraphIndex.ts", "docs/guide.md", ...(odd ? ["src/gone.ts"] : [])];
         const files: Array<{ path: string; kind: string }> = paths.map((path) => ({ path, kind: "File" }));
-        files.push({ path: "scripts/release.sh", kind: "Executable" }, { path: "vendor/lib", kind: "Submodule" }, { path: "LICENSE", kind: "Symlink" });
+        files.push({ path: "assets/logo.svg", kind: "File" }, { path: "scripts/release.sh", kind: "Executable" }, { path: "vendor/lib", kind: "Submodule" }, { path: "LICENSE", kind: "Symlink" });
         return files.sort((a, b) => (a.path < b.path ? -1 : 1));
       }
       case "file_content": {
         const path = String(args.path);
         if (path === "vendor/lib") return { path, kind: "Submodule", size: 0, binary: false, tooLarge: false, lfsSize: null, lines: [String(args.commitId)] };
+        if (path === "assets/logo.svg") return { path, kind: "File", size: LOGO[1]?.length ?? 0, binary: false, tooLarge: false, lfsSize: null, image: logoImage(1), lines: [LOGO[1] ?? ""] };
         if (path === "LICENSE") return { path, kind: "Symlink", size: 11, binary: false, tooLarge: false, lfsSize: null, lines: ["LICENSE-MIT"] };
         const lines = Array.from({ length: 40 }, (_, i) => (i % 8 === 0 ? `// ${path}, part ${i / 8 + 1}` : `export const value${i} = ${i} * 2;`));
         return { path, kind: path.endsWith(".sh") ? "Executable" : "File", size: lines.join("\n").length, binary: false, tooLarge: false, lfsSize: null, lines };
       }
       case "file_diff":
+        if (args.path === "assets/logo.svg") {
+          return {
+            path: args.path,
+            binary: false,
+            tooLarge: false,
+            truncated: false,
+            lfs: null,
+            images: { old: logoImage(0), new: logoImage(1) },
+            hunks: [{ oldStart: 1, oldLines: 1, newStart: 1, newLines: 1, lines: [
+              { kind: "Del", oldNo: 1, newNo: null, text: LOGO[0] },
+              { kind: "Add", oldNo: null, newNo: 1, text: LOGO[1] },
+            ] }],
+          };
+        }
         return {
           path: args.path,
           binary: false,

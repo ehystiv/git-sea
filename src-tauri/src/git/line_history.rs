@@ -188,6 +188,7 @@ pub fn parse_log(output: &str, path: &str) -> LineHistory {
                         too_large: false,
                         truncated: false,
                         lfs: None,
+                        images: None,
                         hunks: Vec::new(),
                     },
                 });
