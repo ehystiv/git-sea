@@ -535,6 +535,11 @@ export type FileContent = {
 	/**  For a Git LFS pointer, the size of the content it stands for; the pointer has no lines. */
 	lfsSize: number | null,
 	/**
+	 *  Set for an image (PNG, JPEG, GIF, WebP, SVG), to show it as a picture; an SVG also has its
+	 *  lines.
+	 */
+	image: ImageData | null,
+	/**
 	 *  The file's lines, without their line endings; a symlink's single line is its target; a
 	 *  submodule's is the commit it points to.
 	 */
@@ -550,6 +555,11 @@ export type FileDiff = {
 	truncated: boolean,
 	/**  Set when one side is a Git LFS pointer: the diff then has no hunks. */
 	lfs: LfsChange | null,
+	/**
+	 *  Set when one side is an image (PNG, JPEG, GIF, WebP, SVG), to show the two side by side.
+	 *  An SVG, being text, also has hunks.
+	 */
+	images: ImagePair | null,
 	hunks: Hunk[],
 };
 
@@ -583,6 +593,25 @@ export type Hunk = {
 	newStart: number,
 	newLines: number,
 	lines: DiffLine[],
+};
+
+/**  One side of an image: its format and size, and the picture itself unless it is too big. */
+export type ImageData = {
+	format: ImageFormat,
+	size: number | null,
+	/**  `data:<mime>;base64,...`; `None` when the image is bigger than [`MAX_IMAGE_BYTES`]. */
+	dataUrl: string | null,
+};
+
+export type ImageFormat = "Png" | "Jpeg" | "Gif" | "Webp" | "Svg";
+
+/**
+ *  The two sides of a changed image; a side is `None` when the file is missing there or is not an
+ *  image (an LFS pointer, a file that changed format into something else).
+ */
+export type ImagePair = {
+	old: ImageData | null,
+	new: ImageData | null,
 };
 
 export type Language = "en" | "it";

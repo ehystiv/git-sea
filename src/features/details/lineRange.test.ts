@@ -28,6 +28,7 @@ describe("countChanges", () => {
       tooLarge: false,
       truncated: false,
       lfs: null,
+      images: null,
       hunks: [
         { oldStart: 1, oldLines: 2, newStart: 1, newLines: 2, lines: [
           { kind: "Del", oldNo: 1, newNo: null, text: "a" },

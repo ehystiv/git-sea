@@ -5,6 +5,7 @@ import { formatBytes, formatCount, shortHash } from "../../lib/format";
 import { useT } from "../../lib/i18n";
 import { Code } from "../details/BlameView";
 import { highlightLines } from "../details/highlight";
+import { ImagePreview } from "../details/ImageView";
 import { LineNumber, type Permalinks } from "./PermalinkControls";
 import styles from "./Files.module.css";
 
@@ -64,13 +65,18 @@ export function ContentView({ content, links = null, onOpenSubmodule = null, clo
     );
   }
   if (content.lfsSize !== null) return <p className={styles.note}>{m.files.lfs(formatBytes(content.lfsSize))}</p>;
+  // An image shows as a picture; an SVG, being text, keeps its lines under it.
+  const image = content.image ? <ImagePreview image={content.image} path={content.path} /> : null;
+  if (image && (content.binary || content.tooLarge || content.lines.length === 0)) return image;
   if (content.binary) return <p className={styles.note}>{m.files.binary(formatBytes(content.size ?? 0))}</p>;
   if (content.tooLarge) return <p className={styles.note}>{m.files.tooLarge(formatBytes(content.size ?? 0))}</p>;
   if (content.lines.length === 0) return <p className={styles.note}>{m.files.empty}</p>;
 
   const shown = showAll ? content.lines : content.lines.slice(0, INITIAL_LINES);
   return (
-    <div className={`${styles.content} selectable`}>
+    <>
+      {image}
+      <div className={`${styles.content} selectable`}>
       {shown.map((line, i) => (
         <div key={i} className={styles.line}>
           <LineNumber line={i + 1} links={links} className={styles.no} />
@@ -86,6 +92,7 @@ export function ContentView({ content, links = null, onOpenSubmodule = null, clo
           </button>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

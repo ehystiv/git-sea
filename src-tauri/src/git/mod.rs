@@ -4,6 +4,7 @@ pub mod cleanup;
 pub mod commits;
 pub mod diff;
 pub mod fetch;
+pub mod image;
 pub mod lfs;
 pub mod line_history;
 pub mod mailmap;

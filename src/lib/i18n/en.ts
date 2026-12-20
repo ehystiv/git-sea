@@ -696,6 +696,19 @@ export const en = {
     movedFrom: (line: number, path: string | null) => (path ? `Moved from ${path}, line ${line}` : `Moved from line ${line}`),
   },
 
+  image: {
+    before: "Before",
+    after: "After",
+    added: "Added",
+    deleted: "Deleted",
+    alt: (path: string) => `Image ${path}`,
+    dimensions: (width: string, height: string) => `${width} × ${height} px`,
+    tooLarge: (size: string) => `Image too large to preview (${size}).`,
+    larger: (size: string) => `${size} larger`,
+    smaller: (size: string) => `${size} smaller`,
+    sameSize: "Same size",
+  },
+
   menu: {
     label: "Commit actions",
     copyHash: "Copy the hash",

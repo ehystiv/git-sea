@@ -9,6 +9,7 @@ use serde::Serialize;
 use specta::Type;
 
 use crate::error::AppError;
+use crate::git::image::{self, ImagePair};
 use crate::git::lfs;
 use crate::git::mailmap::{self, Mailmap};
 use crate::git::notes;
@@ -125,6 +126,9 @@ pub struct FileDiff {
     pub truncated: bool,
     /// Set when one side is a Git LFS pointer: the diff then has no hunks.
     pub lfs: Option<LfsChange>,
+    /// Set when one side is an image (PNG, JPEG, GIF, WebP, SVG), to show the two side by side.
+    /// An SVG, being text, also has hunks.
+    pub images: Option<ImagePair>,
     pub hunks: Vec<Hunk>,
 }
 
@@ -399,16 +403,15 @@ pub fn file_diff(
     let new_tree = commit.tree().map_err(git)?;
     let parent = base_tree(repo, &commit, base)?;
 
-    let new = blob_at(repo, &new_tree, path)?;
+    let new = blob_at(repo, &new_tree, path)?.unwrap_or_default();
     let old = match &parent {
         Some((_, tree)) => blob_at(repo, tree, old_path.unwrap_or(path))?,
         None => None,
-    };
-    Ok(content_diff(
-        path,
-        &old.unwrap_or_default(),
-        &new.unwrap_or_default(),
-    ))
+    }
+    .unwrap_or_default();
+    let mut diff = content_diff(path, &old, &new);
+    diff.images = image::image_pair(path, old_path.unwrap_or(path), &old, &new);
+    Ok(diff)
 }
 
 /// Line diff between two contents of the file at `path`.
@@ -419,6 +422,7 @@ pub(crate) fn content_diff(path: &str, old: &[u8], new: &[u8]) -> FileDiff {
         too_large: false,
         truncated: false,
         lfs: None,
+        images: None,
         hunks: Vec::new(),
     };
     let (old_lfs, new_lfs) = (lfs::parse_pointer(old), lfs::parse_pointer(new));
