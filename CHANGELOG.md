@@ -2,6 +2,13 @@
 
 Every release of git-sea, generated from the commit messages.
 
+## 0.10.1 (2026-12-21)
+
+### Dependencies
+
+- **deps:** Update Tauri to 2.13.1, serde and tracing (#58)
+- **deps:** Update the Tauri CLI, Vite and TanStack Virtual (#59)
+
 ## 0.10.0 (2026-12-21)
 
 ### Features
@@ -19,6 +26,11 @@ Every release of git-sea, generated from the commit messages.
 - **details:** List a moved submodule's commits and open it in a tab (#53)
 - **sidebar:** List the other worktrees and open them in a tab (#54)
 - **files:** Open a file or line in the editor (#55)
+
+### Dependencies
+
+- **deps:** Bump ureq in /src-tauri in the rust group (#48)
+- **deps:** Bump the frontend group with 7 updates (#49)
 
 ## 0.8.0 (2026-12-12)
 
@@ -40,6 +52,10 @@ Every release of git-sea, generated from the commit messages.
 ### Documentation
 
 - **readme:** Add shields.io badges (#39)
+
+### Dependencies
+
+- **deps:** Apply the Dependabot updates together (#40)
 
 ## 0.6.0 (2026-12-05)
 

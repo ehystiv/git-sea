@@ -27,9 +27,11 @@ trim = true
 conventional_commits = true
 filter_unconventional = true
 split_commits = false
-# Pull request #6 was squashed under a chore title that hides its features: rewrite it once.
+# Rewrite squash titles that hide what a release brings (#6 hid features, Dependabot titles name no package).
 commit_preprocessors = [
   { pattern = '^chore: prepare git-sea for a public launch \(#6\)', replace = "feat(settings): turn the background fetch off and copy diagnostics for a bug report (#6)" },
+  { pattern = '^chore\(deps\): bump the rust group across 1 directory with 5 updates \(#58\)', replace = "chore(deps): update Tauri to 2.13.1, serde and tracing (#58)" },
+  { pattern = '^chore\(deps\): bump the frontend group across 1 directory with 5 updates \(#59\)', replace = "chore(deps): update the Tauri CLI, Vite and TanStack Virtual (#59)" },
 ]
 commit_parsers = [
   { message = "^feat", group = "<!-- 0 -->Features" },
@@ -37,6 +39,7 @@ commit_parsers = [
   { message = "^perf", group = "<!-- 2 -->Performance" },
   { message = "^chore: release", skip = true },
   { message = "^docs", group = "<!-- 3 -->Documentation" },
+  { message = "^chore\\(deps\\)", group = "<!-- 4 -->Dependencies" },
   { message = "^(refactor|style|test|build|ci|chore)", skip = true },
 ]
 protect_breaking_commits = true
