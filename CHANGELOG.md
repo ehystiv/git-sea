@@ -2,6 +2,15 @@
 
 Every release of git-sea, generated from the commit messages.
 
+## 0.10.0 (2026-12-21)
+
+### Features
+
+- **search:** Save searches and branch filters per repository (#57)
+- **notifications:** Notify new commits on followed branches and failed CI (#60)
+- **files:** Preview images in the diff and the file browser (#61)
+- **a11y:** Read the selected commit aloud and add a high-contrast theme (#62)
+
 ## 0.9.0 (2026-12-17)
 
 ### Features
