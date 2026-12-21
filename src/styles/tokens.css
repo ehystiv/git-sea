@@ -126,4 +126,97 @@
   :root[data-platform="other"][data-theme="dark"] {
     --sidebar: #121218;
   }
+
+  /* High contrast (`data-contrast`, set by `initTheme`): darker text and lines, stronger borders
+     and branch colours that keep 4.5:1 on the canvas, opaque surfaces. After the platform rules,
+     since it also makes the sidebar opaque. */
+  :root[data-theme="light"][data-contrast="high"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --titlebar: #ffffff;
+    --sidebar: #ffffff;
+    --border: #6b6b7b;
+    --border-strong: #1a1a22;
+    --text: #000000;
+    --text-2: #1f1f28;
+    --text-3: #3d3d4a;
+    --accent: #4a1fd6;
+    --accent-soft: rgb(74 31 214 / 0.16);
+    --accent-text: #3a12c0;
+    --accent-contrast: #ffffff;
+    --hover: #e4e4ee;
+    --subtle: #ebebf2;
+    --danger: #a5001a;
+    --danger-soft: rgb(165 0 26 / 0.14);
+    --canvas: #ffffff;
+    --dot: #8d8d9e;
+    --node: #ffffff;
+    --add: #00632f;
+    --add-bg: rgb(0 99 47 / 0.14);
+    --del-bg: rgb(165 0 26 / 0.13);
+    --add-word: rgb(0 99 47 / 0.3);
+    --del-word: rgb(165 0 26 / 0.28);
+    --move: #0a4f8f;
+    --move-bg: rgb(10 79 143 / 0.13);
+    --move-tag-bg: rgb(10 79 143 / 0.2);
+
+    --shiki-foreground: #000000;
+    --shiki-token-constant: #8a3e00;
+    --shiki-token-string: #00573f;
+    --shiki-token-comment: #4a4a58;
+    --shiki-token-keyword: #6a1fb0;
+    --shiki-token-parameter: #2d2d38;
+    --shiki-token-function: #0b46a8;
+    --shiki-token-string-expression: #00573f;
+    --shiki-token-punctuation: #4a4a58;
+    --shiki-token-link: #0b46a8;
+
+    --b0: #5a2ee0; --b1: #00705f; --b2: #8a5300; --b3: #b0185a;
+    --b4: #0b58c4; --b5: #1f6e2a; --b6: #b03a00; --b7: #6a3cb8;
+  }
+
+  :root[data-theme="dark"][data-contrast="high"] {
+    --bg: #000000;
+    --surface: #000000;
+    --titlebar: #000000;
+    --sidebar: #000000;
+    --border: #8d8d9e;
+    --border-strong: #d0d0dc;
+    --text: #ffffff;
+    --text-2: #e4e4ee;
+    --text-3: #bdbdcc;
+    --accent: #b8a6ff;
+    --accent-soft: rgb(184 166 255 / 0.22);
+    --accent-text: #cdbfff;
+    --accent-contrast: #000000;
+    --hover: #22222c;
+    --subtle: #18181f;
+    --danger: #ff9aa4;
+    --danger-soft: rgb(255 154 164 / 0.18);
+    --canvas: #000000;
+    --dot: #5a5a6b;
+    --node: #121217;
+    --add: #6fe0a6;
+    --add-bg: rgb(111 224 166 / 0.18);
+    --del-bg: rgb(255 154 164 / 0.18);
+    --add-word: rgb(111 224 166 / 0.36);
+    --del-word: rgb(255 154 164 / 0.34);
+    --move: #9ccdf7;
+    --move-bg: rgb(156 205 247 / 0.16);
+    --move-tag-bg: rgb(156 205 247 / 0.26);
+
+    --shiki-foreground: #ffffff;
+    --shiki-token-constant: #ffc996;
+    --shiki-token-string: #9cf0cf;
+    --shiki-token-comment: #bdbdcc;
+    --shiki-token-keyword: #dcbcff;
+    --shiki-token-parameter: #e4e4ee;
+    --shiki-token-function: #a8ceff;
+    --shiki-token-string-expression: #9cf0cf;
+    --shiki-token-punctuation: #bdbdcc;
+    --shiki-token-link: #a8ceff;
+
+    --b0: #b8a6ff; --b1: #5ee6cf; --b2: #ffc861; --b3: #ff94bd;
+    --b4: #85bbff; --b5: #8fe39a; --b6: #ffa77a; --b7: #d0b3ff;
+  }
 }

@@ -40,7 +40,7 @@ One test file: `pnpm vitest run src/features/graph/flow.test.ts` or `cargo test 
 - **Commands**: every command is registered in `specta_builder()` in `src-tauri/src/lib.rs` and implemented in `src-tauri/src/commands/mod.rs`. `src/lib/bindings.ts` is generated from them: don't edit it by hand. Debug builds and `cargo test export_bindings` rewrite it.
 - **Sessions**: each tab opens a `RepoSession` (`session.rs`), and every command takes its id. The backend tells the frontend about changes through events (`repo-changed`, `worktree-changed`, `fetch-changed`).
 - **Frontend** (`src/`, React 19 + TypeScript): the commits stream into a `GraphIndex` (`features/graph/GraphIndex.ts`), and every view is a projection of it (the compressed topology and the first-parent view lay out a part of it again). The canvas views are drawn on Canvas 2D by controller classes outside React's render cycle; view math, hit testing and animations are pure modules with their own tests.
-- **State**: Zustand stores for app state, TanStack Query for command data. Styling is plain CSS with tokens (`src/styles/tokens.css`) and CSS Modules.
+- **State**: Zustand stores for app state, TanStack Query for command data. Styling is plain CSS with tokens (`src/styles/tokens.css`, with high-contrast blocks for both themes) and CSS Modules. The canvases have a hidden live list for screen readers (`CommitAnnouncer`, text in `graph/announce.ts`).
 
 ## Conventions
 

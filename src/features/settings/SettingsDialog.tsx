@@ -9,7 +9,7 @@ import { useAutoFetch } from "../../lib/autoFetch";
 import { useNotifications } from "../notifications/notificationsStore";
 import { IS_MAC } from "../../lib/platform";
 import { useTheme } from "../../lib/theme";
-import { THEME_MODES, type ThemeMode } from "../../lib/themeLogic";
+import { CONTRAST_MODES, THEME_MODES, type ContrastMode, type ThemeMode } from "../../lib/themeLogic";
 import { useFocusPause } from "../../lib/windowFocus";
 import { copyText } from "../../lib/clipboard";
 import { formatDiagnostics } from "./diagnostics";
@@ -43,6 +43,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
   const system = useSystemLanguage();
   const themeMode = useTheme((s) => s.mode);
   const setTheme = useTheme((s) => s.setMode);
+  const contrast = useTheme((s) => s.contrast);
+  const setContrast = useTheme((s) => s.setContrast);
   const autoFetch = useAutoFetch((s) => s.autoFetch);
   const setAutoFetch = useAutoFetch((s) => s.setAutoFetch);
   const pauseUnfocused = useFocusPause((s) => s.pauseUnfocused);
@@ -61,6 +63,7 @@ function Dialog({ onClose }: { onClose: () => void }) {
 
   const languageLabel = (c: LanguageChoice) => (c === "system" ? m.language.system(languageName(system)) : languageName(c));
   const themeLabel: Record<ThemeMode, string> = { system: m.settings.themeSystem, light: m.settings.themeLight, dark: m.settings.themeDark };
+  const contrastLabel: Record<ContrastMode, string> = { system: m.settings.contrastSystem, standard: m.settings.contrastStandard, high: m.settings.contrastHigh };
 
   return (
     <div className={styles.backdrop} onMouseDown={onClose}>
@@ -91,6 +94,12 @@ function Dialog({ onClose }: { onClose: () => void }) {
         <section className={styles.row}>
           <h3 id="settings-theme">{m.settings.theme}</h3>
           <Segmented labelledBy="settings-theme" options={THEME_MODES} value={themeMode} label={(mode) => themeLabel[mode]} onChange={setTheme} />
+        </section>
+
+        <section className={styles.row}>
+          <h3 id="settings-contrast">{m.settings.contrast}</h3>
+          <Segmented labelledBy="settings-contrast" options={CONTRAST_MODES} value={contrast} label={(mode) => contrastLabel[mode]} onChange={setContrast} />
+          <p className={styles.hint}>{m.settings.contrastHint}</p>
         </section>
 
         <section className={styles.row}>

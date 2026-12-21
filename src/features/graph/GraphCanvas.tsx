@@ -14,6 +14,7 @@ import { Minimap } from "./MinimapOverlay";
 import { SeaLayer } from "../sea/SeaLayer";
 import { MINIMAP_H, MINIMAP_W, graphMinimap } from "./minimapMath";
 import { ZoomControls } from "./ZoomControls";
+import { CommitAnnouncer } from "./CommitAnnouncer";
 import { DOCK_HANDLE } from "../dock/DockController";
 import { useDockedWidgets } from "../dock/useDockedWidgets";
 import styles from "./GraphCanvas.module.css";
@@ -125,6 +126,8 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
   const onOpenCiRef = useRef(onOpenCi);
   const [zoom, setZoom] = useState(1);
   const [unseen, setUnseen] = useState<Unseen | null>(null);
+  /** For screen readers: the commit the canvas has selected. */
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   /** A selection that could not be applied yet because the (derived) index was still empty. */
   const pendingSelectRef = useRef<string | null>(null);
 
@@ -170,7 +173,11 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     seaLayer.setActive(activeRef.current && windowFocused());
 
     const controller = new GraphController(canvas, index, {
-      onSelect: (i) => onSelectRef.current(i === null ? null : (index.commits[i] ?? null)),
+      onSelect: (i) => {
+        const commit = i === null ? null : (index.commits[i] ?? null);
+        setSelectedId(commit?.id ?? null);
+        onSelectRef.current(commit);
+      },
       onZoom: setZoom,
       onClickCommit: (i) => {
         const commit = index.commits[i];
@@ -321,7 +328,8 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
   return (
     <div ref={wrapRef} className={styles.wrap}>
       <canvas ref={seaCanvasRef} className={styles.sea} aria-hidden="true" />
-      <canvas ref={canvasRef} className={styles.canvas} />
+      <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={m.a11y.graph} />
+      <CommitAnnouncer index={index} version={version} selectedId={selectedId} />
       <canvas ref={flowCanvasRef} className={styles.flow} aria-hidden="true" />
       <div ref={minimapBoxRef} className={minimapStyles.box} hidden={!showMinimap}>
         <canvas
