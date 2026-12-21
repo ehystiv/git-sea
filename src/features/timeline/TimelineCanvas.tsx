@@ -8,6 +8,7 @@ import { MINIMAP_H, MINIMAP_W } from "../graph/minimapMath";
 import { Minimap } from "../graph/MinimapOverlay";
 import minimapStyles from "../graph/MinimapOverlay.module.css";
 import { ZoomControls } from "../graph/ZoomControls";
+import { CommitAnnouncer } from "../graph/CommitAnnouncer";
 import { useT } from "../../lib/i18n";
 import { timelineMinimap } from "./minimap";
 import { DOCK_HANDLE } from "../dock/DockController";
@@ -68,6 +69,8 @@ export const TimelineCanvas = forwardRef<GraphCanvasHandle, TimelineCanvasProps>
   const insetRef = useRef(insetRight);
   const pendingSelectRef = useRef<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  /** For screen readers: the commit the canvas has selected. */
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -99,7 +102,11 @@ export const TimelineCanvas = forwardRef<GraphCanvasHandle, TimelineCanvasProps>
     if (!canvas || !wrap || !flowCanvas || !minimapCanvas) return;
 
     const controller = new TimelineController(canvas, index, {
-      onSelect: (i) => onSelectRef.current(i === null ? null : (index.commits[i] ?? null)),
+      onSelect: (i) => {
+        const commit = i === null ? null : (index.commits[i] ?? null);
+        setSelectedId(commit?.id ?? null);
+        onSelectRef.current(commit);
+      },
       onZoom: setZoom,
       onCompare: (i) => {
         const commit = index.commits[i];
@@ -180,7 +187,8 @@ export const TimelineCanvas = forwardRef<GraphCanvasHandle, TimelineCanvasProps>
 
   return (
     <div ref={wrapRef} className={styles.wrap}>
-      <canvas ref={canvasRef} className={styles.canvas} />
+      <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={m.a11y.timeline} />
+      <CommitAnnouncer index={index} version={version} selectedId={selectedId} />
       <canvas ref={flowCanvasRef} className={styles.flow} aria-hidden="true" />
       <div ref={minimapBoxRef} className={minimapStyles.box} hidden={!showMinimap}>
         <canvas

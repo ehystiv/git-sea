@@ -18,3 +18,19 @@ export function nextMode(mode: ThemeMode): ThemeMode {
 export function parseMode(value: unknown): ThemeMode {
   return THEME_MODES.find((mode) => mode === value) ?? "system";
 }
+
+/** Contrast of the colours: as the system asks (`prefers-contrast: more`), standard or high. */
+export type ContrastMode = "system" | "standard" | "high";
+export type ResolvedContrast = "standard" | "high";
+
+export const CONTRAST_MODES: readonly ContrastMode[] = ["system", "standard", "high"];
+
+export function resolveContrast(mode: ContrastMode, systemMore: boolean): ResolvedContrast {
+  if (mode === "system") return systemMore ? "high" : "standard";
+  return mode;
+}
+
+/** Anything that is not a known contrast falls back to the system. */
+export function parseContrast(value: unknown): ContrastMode {
+  return CONTRAST_MODES.find((mode) => mode === value) ?? "system";
+}
