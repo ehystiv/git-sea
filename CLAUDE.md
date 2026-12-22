@@ -14,7 +14,7 @@ pnpm tauri dev            # run the app (Vite on fixed port 1420)
 pnpm tauri build          # release build
 pnpm build                # frontend typecheck (tsc) + vite build
 
-pnpm test                                  # all frontend tests (Vitest, src/**/*.test.ts)
+pnpm test                                  # all frontend tests (Vitest, src/**/*.test.ts and scripts/**/*.test.mjs)
 pnpm vitest run src/features/graph/flow.test.ts   # one test file
 pnpm vitest run -t "test name"             # tests whose name matches
 
@@ -60,7 +60,7 @@ Outside Tauri, `getCurrentWebview()` throws synchronously, so calls to it are wr
 
 ## Platforms
 
-macOS is the main target; Linux and Windows are built and released too. Platform differences live in a few places: `src-tauri/tauri.linux.conf.json` and `tauri.windows.conf.json` (opaque window with system decorations instead of the transparent overlay title bar), `#[cfg(target_os = ...)]` in `lib.rs` (vibrancy, native menu) and `ci/auth.rs` (Keychain on macOS, Secret Service on Linux, Credential Manager on Windows), `src-tauri/src/process.rs` (finding and running `git`/`gh`/`glab`, the browser and the editor; always go through it so programs get `.exe` and no console window on Windows), and `src/lib/platform.ts` on the frontend (`hasModKey`/`modShortcut` for ⌘ vs Ctrl, `data-platform` on `<html>` for the CSS). Use those helpers for new shortcuts instead of checking `metaKey`. `.github/workflows/ci.yml` runs lint and tests on all three platforms. `act` (see `.actrc`) can run the Ubuntu jobs locally; it cannot run the macOS or Windows ones.
+macOS is the main target; Linux and Windows are built and released too. Platform differences live in a few places: `src-tauri/tauri.linux.conf.json` and `tauri.windows.conf.json` (opaque window with system decorations instead of the transparent overlay title bar), `#[cfg(target_os = ...)]` in `lib.rs` (vibrancy, native menu) and `ci/auth.rs` (Keychain on macOS, Secret Service on Linux, Credential Manager on Windows), `src-tauri/src/process.rs` (finding and running `git`/`gh`/`glab`, the browser and the editor; always go through it so programs get `.exe` and no console window on Windows), and `src/lib/platform.ts` on the frontend (`hasModKey`/`modShortcut` for ⌘ vs Ctrl, `data-platform` on `<html>` for the CSS). Use those helpers for new shortcuts instead of checking `metaKey`. `.github/workflows/ci.yml` runs lint and tests on all three platforms. `.github/workflows/bench.yml` runs `bench_walk` on Git's own history when the backend changes, built before and after the change on the same runner; `scripts/bench/compare.mjs` puts the timings in the job summary and warns about slowdowns. `act` (see `.actrc`) can run the Ubuntu jobs locally; it cannot run the macOS or Windows ones.
 
 ## Languages
 

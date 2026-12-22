@@ -12,7 +12,7 @@ export default defineConfig(() => ({
   build: { chunkSizeWarningLimit: 700 },
 
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

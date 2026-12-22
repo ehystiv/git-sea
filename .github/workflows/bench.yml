@@ -1,0 +1,101 @@
+name: Benchmark
+
+# Times the commit walk, the graph layout and the graph cache on a large real history, to notice
+# slowdowns. The timings of two runners can't be compared, so one job builds the code before and
+# after the change and runs both in turns. The table is in the job summary; a slowdown is a warning
+# and doesn't fail the job, because the runners are noisy.
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - src-tauri/**
+      - scripts/bench/**
+      - .github/workflows/bench.yml
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Both builds skip the slow link-time optimisation of the released app: only their difference counts.
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+  # Shared by the two builds, so the dependencies they have in common are compiled once.
+  CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
+  # The history that is walked: Git's own, up to a fixed release (about 78,000 commits).
+  BENCH_REPO: https://github.com/git/git
+  BENCH_TAG: v2.50.0
+  ROUNDS: 10
+
+jobs:
+  walk:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install Linux system dependencies
+        uses: awalsh128/cache-apt-pkgs-action@bb2fa420ce4bd7a598b0e3bbd1aad278a0af5544 # v2.0.2
+        with:
+          packages: libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          version: tauri-1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri -> target
+          save-if: ${{ github.event_name != 'pull_request' }}
+
+      # A pull request is checked out merged into main, so its first parent is main without it.
+      - name: Check out the code before the change
+        env:
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        run: git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+
+      - name: Build both versions
+        run: |
+          build() {
+            (cd "$1/src-tauri" && cargo build --release --locked --example bench_walk)
+            cp "$CARGO_TARGET_DIR/release/examples/bench_walk" "$RUNNER_TEMP/bench-$2"
+          }
+          build "$RUNNER_TEMP/base" base
+          build "$GITHUB_WORKSPACE" head
+
+      # Only the commits: the walk doesn't read trees or files. Some versions of Git write a commit-graph
+      # by themselves, which makes the walk skip most of its setup: it is turned off, so that the slow
+      # case is timed, and always the same one. No maintenance may start during the runs either.
+      - name: Get the history to walk
+        run: |
+          git init --bare "$RUNNER_TEMP/history"
+          git -C "$RUNNER_TEMP/history" config core.commitGraph false
+          git -C "$RUNNER_TEMP/history" config maintenance.auto false
+          git -C "$RUNNER_TEMP/history" fetch --no-tags --filter=tree:0 "$BENCH_REPO" \
+            "refs/tags/$BENCH_TAG:refs/tags/$BENCH_TAG"
+
+      - name: Run
+        run: |
+          for _ in $(seq "$ROUNDS"); do
+            "$RUNNER_TEMP/bench-base" "$RUNNER_TEMP/history" >> "$RUNNER_TEMP/base.txt"
+            "$RUNNER_TEMP/bench-head" "$RUNNER_TEMP/history" >> "$RUNNER_TEMP/head.txt"
+          done
+
+      - name: Compare
+        shell: bash # with pipefail, so that a failed comparison fails the job
+        run: node scripts/bench/compare.mjs "$RUNNER_TEMP/base.txt" "$RUNNER_TEMP/head.txt" | tee -a "$GITHUB_STEP_SUMMARY"
