@@ -78,10 +78,14 @@ jobs:
           build "$RUNNER_TEMP/base" base
           build "$GITHUB_WORKSPACE" head
 
-      # Only the commits: the walk doesn't read trees or files.
+      # Only the commits: the walk doesn't read trees or files. Some versions of Git write a commit-graph
+      # by themselves, which makes the walk skip most of its setup: it is turned off, so that the slow
+      # case is timed, and always the same one. No maintenance may start during the runs either.
       - name: Get the history to walk
         run: |
           git init --bare "$RUNNER_TEMP/history"
+          git -C "$RUNNER_TEMP/history" config core.commitGraph false
+          git -C "$RUNNER_TEMP/history" config maintenance.auto false
           git -C "$RUNNER_TEMP/history" fetch --no-tags --filter=tree:0 "$BENCH_REPO" \
             "refs/tags/$BENCH_TAG:refs/tags/$BENCH_TAG"
 
