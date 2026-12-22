@@ -34,6 +34,8 @@ cargo test                # unit and integration tests
 
 One test file: `pnpm vitest run src/features/graph/flow.test.ts` or `cargo test --test commits`.
 
+When a pull request touches the backend, the Benchmark workflow (`.github/workflows/bench.yml`) times the commit walk, the layout and the cache on Git's own history, before and after the change. The table is in the summary of the run. A slowdown is only a warning: the runners are noisy, so run it again before looking for the cause. To time a repository of yours: `cargo run --release --example bench_walk -- <repo>` in `src-tauri/`.
+
 ## How the code is organised
 
 - **Backend** (`src-tauri/`, Rust): repository access with [`gix`](https://github.com/GitoxideLabs/gitoxide), the topological walk (`git/commits.rs`), lane layout (`graph/lanes.rs`), the on-disk layout cache (`cache/`), file watchers, the background fetch (and which followed branches it moved, for the system notifications), the CI providers, and starting the user's editor on a file of the working copy (`editor.rs`).
