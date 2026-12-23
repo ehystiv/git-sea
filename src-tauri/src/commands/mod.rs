@@ -22,6 +22,7 @@ use crate::git::moved::{self, FileMoves};
 use crate::git::reflog::{self, ReflogEntry};
 use crate::git::repo::{self, RepoInfo};
 use crate::git::search::{self, SearchField, SearchResult};
+use crate::git::shallow;
 use crate::git::signature::{self, CommitSignature};
 use crate::git::stash::{self, StashEntry};
 use crate::git::submodule::{self, SubmoduleChange};
@@ -157,9 +158,11 @@ pub async fn load_commits(
     let cache_dir = state.cache_dir().to_path_buf();
 
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = commits::repo_for_walk(&session.repo);
+        let repo = commits::repo_for_walk(&session.handle());
         let snapshot = commits::collect_refs(&repo)?;
-        let fingerprint = Fingerprint::of(&snapshot.labels).with_mailmap(&mailmap::open(&repo));
+        let fingerprint = Fingerprint::of(&snapshot.labels)
+            .with_mailmap(&mailmap::open(&repo))
+            .with_shallow(&shallow::boundary(&repo));
         let tips = snapshot.tips_for(only.as_deref());
         if on_event
             .send(LoadEvent::Refs {
@@ -239,7 +242,7 @@ pub async fn replay_commits(
 ) -> Result<(), AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = commits::repo_for_walk(&session.repo);
+        let repo = commits::repo_for_walk(&session.handle());
         let tip = gix::ObjectId::from_hex(commit_id.as_bytes())
             .map_err(|_| AppError::Git(format!("not an object id: {commit_id}")))?;
         let refs = commits::collect_refs(&repo)?.labels;
@@ -275,7 +278,7 @@ pub async fn commit_details(
 ) -> Result<CommitDetails, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         diff::commit_details(&repo, &commit_id, base.as_deref())
             .map_err(|err| repo::in_partial_clone(&repo, err))
     })
@@ -294,7 +297,7 @@ pub async fn commit_signature(
 ) -> Result<CommitSignature, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         signature::commit_signature(&repo, &commit_id)
             .map_err(|err| repo::in_partial_clone(&repo, err))
     })
@@ -313,7 +316,7 @@ pub async fn merge_base(
 ) -> Result<Option<String>, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = commits::repo_for_walk(&session.repo);
+        let repo = commits::repo_for_walk(&session.handle());
         diff::merge_base(&repo, &a, &b).map_err(|err| repo::in_partial_clone(&repo, err))
     })
     .await
@@ -334,7 +337,7 @@ pub async fn file_diff(
 ) -> Result<FileDiff, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         diff::file_diff(
             &repo,
             &commit_id,
@@ -360,7 +363,7 @@ pub async fn moved_lines(
 ) -> Result<Vec<FileMoves>, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         moved::commit_moves(&repo, &commit_id, base.as_deref())
             .map_err(|err| repo::in_partial_clone(&repo, err))
     })
@@ -379,7 +382,7 @@ pub async fn blame_file(
 ) -> Result<FileBlame, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = commits::repo_for_walk(&session.repo);
+        let repo = commits::repo_for_walk(&session.handle());
         blame::blame_file(&repo, &commit_id, &path)
             .map_err(|err| repo::in_partial_clone(&repo, err))
     })
@@ -400,7 +403,7 @@ pub async fn line_history(
 ) -> Result<LineHistory, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         line_history::line_history(&repo, &commit_id, &path, start, end)
     })
     .await
@@ -421,7 +424,7 @@ pub async fn submodule_change(
 ) -> Result<SubmoduleChange, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         submodule::submodule_change(
             &repo,
             &commit_id,
@@ -445,7 +448,7 @@ pub async fn submodule_repo(
 ) -> Result<Option<String>, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         submodule::submodule_repo(&repo, &path).map(|p| p.display().to_string())
     })
     .await
@@ -462,7 +465,7 @@ pub async fn list_files(
 ) -> Result<Vec<TreeFile>, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         tree::list_files(&repo, &commit_id).map_err(|err| repo::in_partial_clone(&repo, err))
     })
     .await
@@ -480,7 +483,7 @@ pub async fn file_content(
 ) -> Result<FileContent, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         tree::file_content(&repo, &commit_id, &path)
             .map_err(|err| repo::in_partial_clone(&repo, err))
     })
@@ -502,20 +505,20 @@ pub async fn file_activity(
     let session = state.get(&session_id)?;
     let generation = session.begin_activity();
     tauri::async_runtime::spawn_blocking(move || {
-        let tips = commits::collect_refs(&session.repo.to_thread_local())?.tips;
+        let tips = commits::collect_refs(&session.repo())?.tips;
         let cancelled = || !session.is_current_activity(generation);
         let progress = |done, total| {
             let _ = on_event.send(ActivityEvent::Progress { done, total });
         };
         let result = activity::file_activity(
-            &session.repo,
+            &session.handle(),
             tips,
             &session.activity,
             lines,
             &cancelled,
             &progress,
         )
-        .map_err(|err| repo::in_partial_clone(&session.repo.to_thread_local(), err))?;
+        .map_err(|err| repo::in_partial_clone(&session.repo(), err))?;
         if let Some(result) = result {
             let _ = on_event.send(ActivityEvent::Done(result));
         }
@@ -533,11 +536,9 @@ pub async fn list_stashes(
     session_id: String,
 ) -> Result<Vec<StashEntry>, AppError> {
     let session = state.get(&session_id)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        stash::list_stashes(&session.repo.to_thread_local())
-    })
-    .await
-    .map_err(|err| AppError::Internal(err.to_string()))?
+    tauri::async_runtime::spawn_blocking(move || stash::list_stashes(&session.repo()))
+        .await
+        .map_err(|err| AppError::Internal(err.to_string()))?
 }
 
 /// Where HEAD has been, newest first, with the commits no ref reaches any more marked as ghosts.
@@ -548,11 +549,9 @@ pub async fn head_reflog(
     session_id: String,
 ) -> Result<Vec<ReflogEntry>, AppError> {
     let session = state.get(&session_id)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        reflog::head_reflog(&session.repo.to_thread_local())
-    })
-    .await
-    .map_err(|err| AppError::Internal(err.to_string()))?
+    tauri::async_runtime::spawn_blocking(move || reflog::head_reflog(&session.repo()))
+        .await
+        .map_err(|err| AppError::Internal(err.to_string()))?
 }
 
 /// The other worktrees of the repository (`git worktree list` without this one), main first.
@@ -563,11 +562,9 @@ pub async fn list_worktrees(
     session_id: String,
 ) -> Result<Vec<WorktreeEntry>, AppError> {
     let session = state.get(&session_id)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        worktrees::list_worktrees(&session.repo.to_thread_local())
-    })
-    .await
-    .map_err(|err| AppError::Internal(err.to_string()))?
+    tauri::async_runtime::spawn_blocking(move || worktrees::list_worktrees(&session.repo()))
+        .await
+        .map_err(|err| AppError::Internal(err.to_string()))?
 }
 
 /// How many graph files the cache holds and their size.
@@ -592,11 +589,9 @@ pub async fn list_upstreams(
     session_id: String,
 ) -> Result<Vec<Upstream>, AppError> {
     let session = state.get(&session_id)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        upstream::list_upstreams(&session.repo.to_thread_local())
-    })
-    .await
-    .map_err(|err| AppError::Internal(err.to_string()))?
+    tauri::async_runtime::spawn_blocking(move || upstream::list_upstreams(&session.repo()))
+        .await
+        .map_err(|err| AppError::Internal(err.to_string()))?
 }
 
 /// Refs worth cleaning up: remote branches gone from their remote, local branches whose upstream
@@ -610,7 +605,7 @@ pub async fn cleanup_report(
 ) -> Result<CleanupReport, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = commits::repo_for_walk(&session.repo);
+        let repo = commits::repo_for_walk(&session.handle());
         let dir = repo
             .workdir()
             .unwrap_or_else(|| repo.git_dir())
@@ -635,7 +630,7 @@ pub async fn search_commits(
     let session = state.get(&session_id)?;
     let generation = session.begin_search();
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = commits::repo_for_walk(&session.repo);
+        let repo = commits::repo_for_walk(&session.handle());
         let tips = commits::collect_refs(&repo)?.tips;
         let cancelled = || !session.is_current_search(generation);
         search::search_commits(&repo, tips, field, &text, &cancelled)
@@ -653,11 +648,9 @@ pub async fn worktree_status(
     session_id: String,
 ) -> Result<WorktreeStatus, AppError> {
     let session = state.get(&session_id)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        worktree::worktree_status(&session.repo.to_thread_local())
-    })
-    .await
-    .map_err(|err| AppError::Internal(err.to_string()))?
+    tauri::async_runtime::spawn_blocking(move || worktree::worktree_status(&session.repo()))
+        .await
+        .map_err(|err| AppError::Internal(err.to_string()))?
 }
 
 /// Line diff of one locally changed file: HEAD → index when `staged`, else index → disk.
@@ -672,12 +665,7 @@ pub async fn worktree_diff(
 ) -> Result<FileDiff, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        worktree::worktree_diff(
-            &session.repo.to_thread_local(),
-            &path,
-            old_path.as_deref(),
-            staged,
-        )
+        worktree::worktree_diff(&session.repo(), &path, old_path.as_deref(), staged)
     })
     .await
     .map_err(|err| AppError::Internal(err.to_string()))?
@@ -710,7 +698,7 @@ pub async fn ci_overview(
 ) -> Result<CiOverview, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         let refs = commits::collect_refs(&repo)?;
         ci::overview(&repo, &refs.labels)
     })
@@ -727,7 +715,7 @@ pub async fn ci_runs(
 ) -> Result<CiRunsReport, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         let (definitions, _) = ci::read_definitions(&repo)?;
         let providers: Vec<CiProvider> = definitions.iter().map(|d| d.provider).collect();
         let remote = ci::remote::main_remote(&repo);
@@ -747,21 +735,32 @@ pub async fn pull_requests(
 ) -> Result<PullRequestsReport, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let remote = ci::remote::main_remote(&session.repo.to_thread_local());
+        let remote = ci::remote::main_remote(&session.repo());
         ci::pulls::fetch_pulls(remote.as_ref())
     })
     .await
     .map_err(|err| AppError::Internal(err.to_string()))
 }
 
-/// Saves the token for a CI service in the Keychain; None removes it.
+/// Saves the token for a CI service in the Keychain; None removes it. A GitHub or GitLab token is
+/// saved for the server of the repository's main remote, and only ever sent there.
 #[tauri::command]
 #[specta::specta]
-pub async fn ci_set_token(provider: CiProvider, token: Option<String>) -> Result<(), AppError> {
+pub async fn ci_set_token(
+    state: State<'_, AppState>,
+    session_id: String,
+    provider: CiProvider,
+    token: Option<String>,
+) -> Result<(), AppError> {
+    let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
+        let remote = ci::remote::main_remote(&session.repo())
+            .ok_or_else(|| AppError::Internal("the repository has no remote".into()))?;
         let result = match token.as_deref().map(str::trim) {
-            Some(token) if !token.is_empty() => ci::auth::keychain_set(provider, token),
-            _ => ci::auth::keychain_delete(provider),
+            Some(token) if !token.is_empty() => {
+                ci::auth::keychain_set(provider, &remote.host, token)
+            }
+            _ => ci::auth::keychain_delete(provider, &remote.host),
         };
         result.map_err(AppError::Internal)
     })
@@ -779,8 +778,7 @@ pub async fn repo_web(
 ) -> Result<Option<RepoWeb>, AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        crate::ci::remote::main_remote(&session.repo.to_thread_local())
-            .and_then(|remote| remote.commit_page())
+        crate::ci::remote::main_remote(&session.repo()).and_then(|remote| remote.commit_page())
     })
     .await
     .map_err(|err| AppError::Internal(err.to_string()))
@@ -866,7 +864,7 @@ pub async fn open_in_editor(
 ) -> Result<(), AppError> {
     let session = state.get(&session_id)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let repo = session.repo.to_thread_local();
+        let repo = session.repo();
         let workdir = repo
             .workdir()
             .ok_or_else(|| AppError::Internal("a bare repository has no working copy".into()))?;

@@ -3,7 +3,6 @@
 
 use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
-use std::process::Stdio;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -334,16 +333,8 @@ fn parent_dir(file: &Path) -> &Path {
     file.parent().unwrap_or(file)
 }
 
-/// Starts the editor and reaps it in the background, so it leaves no zombie process.
 fn spawn(command: &mut std::process::Command) -> Result<(), AppError> {
-    let mut child = command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|err| AppError::Internal(err.to_string()))?;
-    std::thread::spawn(move || child.wait());
-    Ok(())
+    crate::process::spawn_detached(command).map_err(|err| AppError::Internal(err.to_string()))
 }
 
 #[cfg(test)]

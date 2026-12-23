@@ -69,6 +69,20 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
     command
 }
 
+/// Starts a program and leaves it running on its own. A thread waits for it to end, since on Unix
+/// an ended program stays in the process table until its parent does.
+pub fn spawn_detached(command: &mut Command) -> std::io::Result<()> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
 /// Opens `url` in the default browser.
 pub fn open_url(url: &str) -> std::io::Result<()> {
     #[cfg(target_os = "macos")]
@@ -89,11 +103,7 @@ pub fn open_url(url: &str) -> std::io::Result<()> {
         c.arg(url);
         c
     };
-    open.stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map(|_| ())
+    spawn_detached(&mut open)
 }
 
 /// Opens `file` with the app the system associates with it.
@@ -104,12 +114,7 @@ pub fn open_path(file: &Path) -> std::io::Result<()> {
     let mut open = command("explorer");
     #[cfg(not(any(target_os = "macos", windows)))]
     let mut open = command("xdg-open");
-    open.arg(file)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map(|_| ())
+    spawn_detached(open.arg(file))
 }
 
 #[cfg(test)]

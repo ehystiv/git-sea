@@ -40,7 +40,7 @@ When a pull request touches the backend, the Benchmark workflow (`.github/workfl
 
 - **Backend** (`src-tauri/`, Rust): repository access with [`gix`](https://github.com/GitoxideLabs/gitoxide), the topological walk (`git/commits.rs`), lane layout (`graph/lanes.rs`), the on-disk layout cache (`cache/`), file watchers, the background fetch (and which followed branches it moved, for the system notifications), the CI providers, and starting the user's editor on a file of the working copy (`editor.rs`).
 - **Commands**: every command is registered in `specta_builder()` in `src-tauri/src/lib.rs` and implemented in `src-tauri/src/commands/mod.rs`. `src/lib/bindings.ts` is generated from them: don't edit it by hand. Debug builds and `cargo test export_bindings` rewrite it.
-- **Sessions**: each tab opens a `RepoSession` (`session.rs`), and every command takes its id. The backend tells the frontend about changes through events (`repo-changed`, `worktree-changed`, `fetch-changed`).
+- **Sessions**: each tab opens a `RepoSession` (`session.rs`), and every command takes its id and gets the repository from `RepoSession::repo()`, which follows changes to `.git/config` and ends the history of a shallow clone at its boundary (`git/shallow.rs`). The backend tells the frontend about changes through events (`repo-changed`, `worktree-changed`, `fetch-changed`).
 - **Frontend** (`src/`, React 19 + TypeScript): the commits stream into a `GraphIndex` (`features/graph/GraphIndex.ts`), and every view is a projection of it (the compressed topology and the first-parent view lay out a part of it again). The canvas views are drawn on Canvas 2D by controller classes outside React's render cycle; view math, hit testing and animations are pure modules with their own tests.
 - **State**: Zustand stores for app state, TanStack Query for command data. Styling is plain CSS with tokens (`src/styles/tokens.css`, with high-contrast blocks for both themes) and CSS Modules. The canvases have a hidden live list for screen readers (`CommitAnnouncer`, text in `graph/announce.ts`).
 
@@ -51,7 +51,7 @@ When a pull request touches the backend, the Benchmark workflow (`.github/workfl
 - **TypeScript**: `strict` is on and `any` is not allowed.
 - **Tests**: new logic goes in pure modules with a `.test.ts` next to them. Rust integration tests build fixture repositories from the scripts in `src-tauri/tests/fixtures/`.
 - **Texts**: the UI is in English and Italian. Every visible text goes in `src/lib/i18n/en.ts` and `it.ts`, with the same keys. If you don't speak Italian, add the English text to both and say so in the pull request. To add a whole language, see [`TRANSLATING.md`](TRANSLATING.md).
-- **Platforms**: use the helpers in `src/lib/platform.ts` for shortcuts (⌘ vs Ctrl) and `src-tauri/src/process.rs` to run programs.
+- **Platforms**: use the helpers in `src/lib/platform.ts` for shortcuts (⌘ vs Ctrl), `isViewKey` in `src/lib/viewKeys.ts` for single-key ones, and `src-tauri/src/process.rs` to run programs.
 - **Dependencies**: say in the pull request why a new one is needed.
 
 ## Releases

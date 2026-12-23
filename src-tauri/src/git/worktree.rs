@@ -1,8 +1,10 @@
 //! The working copy: what is staged (HEAD compared with the index) and what is not (the index
 //! compared with the files on disk, plus untracked files), like `git status`.
 
+use std::io::Read;
 use std::path::Path;
 
+use gix::filter::plumbing::pipeline::convert::ToGitOutcome;
 use gix::status::index_worktree;
 use gix::status::plumbing::index_as_worktree::{Change, EntryStatus};
 use serde::Serialize;
@@ -169,8 +171,9 @@ fn unstaged_change(item: &index_worktree::Item) -> Option<FileChange> {
 }
 
 fn add_stats(repo: &gix::Repository, files: &mut [FileChange], staged: bool) {
+    let mut filters = Filters::default();
     for change in files.iter_mut().filter(|f| !f.binary).take(MAX_STATS_FILES) {
-        let Ok((old, new)) = contents(repo, change, staged) else {
+        let Ok((old, new)) = contents(repo, change, staged, &mut filters) else {
             continue;
         };
         if let (Some(old), Some(new)) = (old, new)
@@ -188,10 +191,11 @@ fn add_stats(repo: &gix::Repository, files: &mut [FileChange], staged: bool) {
 /// Both sides of a change: HEAD and the index when staged, the index and the disk when not.
 /// A side is empty when the file does not exist there, and `None` when it is too big to read.
 #[allow(clippy::type_complexity)]
-fn contents(
-    repo: &gix::Repository,
+fn contents<'r>(
+    repo: &'r gix::Repository,
     change: &FileChange,
     staged: bool,
+    filters: &mut Filters<'r>,
 ) -> Result<(Option<Vec<u8>>, Option<Vec<u8>>), AppError> {
     let path = change.path.as_str();
     if staged {
@@ -201,7 +205,7 @@ fn contents(
         };
         Ok((Some(old.unwrap_or_default()), Some(index_blob(repo, path)?)))
     } else {
-        Ok((Some(index_blob(repo, path)?), on_disk(repo, path)?))
+        Ok((Some(index_blob(repo, path)?), on_disk(repo, path, filters)?))
     }
 }
 
@@ -228,7 +232,11 @@ fn index_blob(repo: &gix::Repository, path: &str) -> Result<Vec<u8>, AppError> {
 
 /// The file's content on disk (a symlink's target, as git stores it); empty when it is gone,
 /// `None` when it is too big to diff.
-fn on_disk(repo: &gix::Repository, path: &str) -> Result<Option<Vec<u8>>, AppError> {
+fn on_disk<'r>(
+    repo: &'r gix::Repository,
+    path: &str,
+    filters: &mut Filters<'r>,
+) -> Result<Option<Vec<u8>>, AppError> {
     let Some(workdir) = repo.workdir() else {
         return Ok(Some(Vec::new()));
     };
@@ -246,9 +254,40 @@ fn on_disk(repo: &gix::Repository, path: &str) -> Result<Option<Vec<u8>>, AppErr
     if meta.len() > MAX_BLOB_BYTES as u64 {
         return Ok(None);
     }
-    std::fs::read(&full)
-        .map(Some)
-        .map_err(|e| AppError::Internal(e.to_string()))
+    let raw = std::fs::read(&full).map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(Some(filters.as_stored(repo, path, &raw).unwrap_or(raw)))
+}
+
+/// Git's conversions between the files on disk and the index, set up at the first file that needs
+/// them: the configuration and the attributes are then read once for all the files.
+#[derive(Default)]
+struct Filters<'r>(
+    Option<(
+        gix::filter::Pipeline<'r>,
+        gix::worktree::IndexPersistedOrInMemory,
+    )>,
+);
+
+impl<'r> Filters<'r> {
+    /// The content of a file as `git add` would store it, which is what the index holds: with the
+    /// line endings (`core.autocrlf`, `text` and `eol` attributes) and the filters (Git LFS)
+    /// undone. `None` when that cannot be worked out, for instance because a filter's program is
+    /// missing.
+    fn as_stored(&mut self, repo: &'r gix::Repository, path: &str, raw: &[u8]) -> Option<Vec<u8>> {
+        if self.0.is_none() {
+            self.0 = Some(repo.filter_pipeline(None).ok()?);
+        }
+        let (pipeline, index) = self.0.as_mut()?;
+        let mut stored = Vec::new();
+        match pipeline.convert_to_git(raw, Path::new(path), index).ok()? {
+            ToGitOutcome::Unchanged(_) => stored.extend_from_slice(raw),
+            ToGitOutcome::Buffer(converted) => stored.extend_from_slice(converted),
+            ToGitOutcome::Process(mut converted) => {
+                converted.read_to_end(&mut stored).ok()?;
+            }
+        }
+        Some(stored)
+    }
 }
 
 /// Line diff of one file of the working copy: HEAD → index when `staged`, else index → disk.
@@ -268,7 +307,7 @@ pub fn worktree_diff(
         binary: false,
         submodule: false,
     };
-    match contents(repo, &change, staged)? {
+    match contents(repo, &change, staged, &mut Filters::default())? {
         (Some(old), Some(new)) => {
             let mut diff = content_diff(path, &old, &new);
             diff.images = image::image_pair(path, old_path.unwrap_or(path), &old, &new);

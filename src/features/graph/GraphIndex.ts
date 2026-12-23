@@ -132,6 +132,21 @@ export class GraphIndex {
     return this.idToIndex.get(id) ?? this.aliases.get(id) ?? null;
   }
 
+  /** The label of the branch HEAD is on, or of a detached HEAD; null when HEAD has no commits. */
+  headRef(): RefLabel | null {
+    for (const labels of this.refs.values()) {
+      const head = labels.find((label) => label.kind === "Head");
+      if (head) return head;
+    }
+    return null;
+  }
+
+  /** Column of HEAD's commit, or null when it is not in this view (left out by a filter). */
+  headIndex(): number | null {
+    const head = this.headRef();
+    return head && this.indexOf(head.commit);
+  }
+
   /** Indices of the loaded children of a commit, oldest last. */
   children(index: number): readonly number[] {
     const id = this.commits[index]?.id;

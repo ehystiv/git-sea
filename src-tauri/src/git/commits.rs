@@ -19,7 +19,7 @@ const OBJECT_CACHE_BYTES: usize = 64 * 1024 * 1024;
 
 /// A thread-local repository handle configured for walking the whole history.
 pub fn repo_for_walk(handle: &gix::ThreadSafeRepository) -> gix::Repository {
-    let mut repo = handle.to_thread_local();
+    let mut repo = crate::git::shallow::open(handle);
     repo.object_cache_size_if_unset(OBJECT_CACHE_BYTES);
     repo
 }
