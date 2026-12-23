@@ -13,6 +13,7 @@ pub mod notes;
 pub mod reflog;
 pub mod repo;
 pub mod search;
+pub mod shallow;
 pub mod signature;
 pub mod stash;
 pub mod submodule;

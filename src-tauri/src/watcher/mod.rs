@@ -5,12 +5,14 @@
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 /// Changes closer together than this count as one (a commit or a fetch touches several files).
 const QUIET: Duration = Duration::from_millis(300);
+/// Changes that never settle (a build writing files) are reported at least this often.
+const MAX_WAIT: Duration = Duration::from_secs(3);
 /// Kind of change, beside the one a watcher is for: `.mailmap` was touched.
 const MAILMAP: u8 = 2;
 
@@ -21,7 +23,7 @@ pub struct RepoWatcher {
 
 impl RepoWatcher {
     /// Watches `git_dir` (and `common_dir`, which differs for a linked worktree) and calls
-    /// `on_change` once changes to `HEAD`, `packed-refs` or anything under `refs/` have settled.
+    /// `on_change` once changes to what `is_ref_path` accepts have settled.
     /// The callback runs on a background thread.
     pub fn start(
         git_dir: &Path,
@@ -102,7 +104,8 @@ impl RepoWatcher {
         thread::spawn(move || {
             // Ends when the watcher, which owns the sender, is dropped.
             while let Ok(mut kinds) = rx.recv() {
-                loop {
+                let first = Instant::now();
+                while first.elapsed() < MAX_WAIT {
                     match rx.recv_timeout(QUIET) {
                         Ok(more) => kinds |= more,
                         Err(RecvTimeoutError::Timeout) => break,
@@ -142,7 +145,8 @@ pub fn is_worktree_path(path: &Path, workdir: &Path, git_dir: &Path) -> bool {
 }
 
 /// Whether a changed path can change what the graph shows: `HEAD`, `packed-refs`, or any ref
-/// (branches, remotes, tags, the stash), or what the sidebar lists of the other worktrees: the
+/// (branches, remotes, tags, the stash), `config` (remotes and upstreams), `shallow` (where the
+/// history of a shallow clone ends), or what the sidebar lists of the other worktrees: the
 /// `HEAD` of each, under `worktrees/<id>/`, which appears and goes with the worktree. Everything
 /// else in the git directory, such as objects, the index, logs and lock files, is noise.
 pub fn is_ref_path(path: &Path, roots: &[PathBuf]) -> bool {
@@ -154,7 +158,7 @@ pub fn is_ref_path(path: &Path, roots: &[PathBuf]) -> bool {
     }
     let mut parts = relative.components();
     match parts.next().and_then(|c| c.as_os_str().to_str()) {
-        Some("HEAD" | "packed-refs") => parts.next().is_none(),
+        Some("HEAD" | "packed-refs" | "config" | "shallow") => parts.next().is_none(),
         Some("refs") => true,
         Some("worktrees") => {
             parts.next().is_some()
@@ -194,6 +198,8 @@ mod tests {
         for path in [
             "/repo/.git/HEAD",
             "/repo/.git/packed-refs",
+            "/repo/.git/config",
+            "/repo/.git/shallow",
             "/repo/.git/refs/heads/main",
             "/repo/.git/refs/remotes/origin/feature/x",
             "/repo/.git/refs/tags/v1",
@@ -215,6 +221,7 @@ mod tests {
             "/repo/.git/refs/heads/main.lock",
             "/repo/.git/HEAD.lock",
             "/repo/.git/packed-refs.lock",
+            "/repo/.git/config.lock",
             "/repo/.git/HEAD/nested",
             "/repo/.git/worktrees/wt/index",
             "/repo/.git/worktrees/wt/HEAD.lock",

@@ -79,7 +79,7 @@ impl Fetcher {
     /// ends.
     pub fn start(repo: &gix::Repository, on_change: impl Fn() + Send + 'static) -> Self {
         let state = Arc::new(Mutex::new(FetchState {
-            has_remotes: !repo.remote_names().is_empty(),
+            has_remotes: has_remotes(repo),
             ..FetchState::default()
         }));
         let (wake, rx) = mpsc::channel::<()>();
@@ -91,6 +91,14 @@ impl Fetcher {
         thread::spawn(move || {
             let mut asked = false;
             loop {
+                // A remote can be added or removed while the repository is open.
+                if let Ok(repo) = gix::open(&dir) {
+                    let now = has_remotes(&repo);
+                    let before = std::mem::replace(&mut lock(&shared).has_remotes, now);
+                    if now != before {
+                        on_change();
+                    }
+                }
                 if lock(&shared).has_remotes && (asked || is_automatic()) {
                     run_once(&dir, &shared, &on_change);
                 }
@@ -116,6 +124,10 @@ impl Fetcher {
     pub fn fetch_now(&self) {
         let _ = self.wake.send(());
     }
+}
+
+fn has_remotes(repo: &gix::Repository) -> bool {
+    !repo.remote_names().is_empty()
 }
 
 fn lock(state: &Mutex<FetchState>) -> std::sync::MutexGuard<'_, FetchState> {
@@ -230,6 +242,16 @@ pub fn fetch(dir: &Path) -> Result<(), String> {
         .spawn()
         .map_err(|e| e.to_string())?;
 
+    // Read while git runs, so it never blocks on a full pipe.
+    let stderr = child.stderr.take();
+    let reader = thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut pipe) = stderr {
+            let _ = std::io::Read::read_to_end(&mut pipe, &mut bytes);
+        }
+        bytes
+    });
+
     let started = Instant::now();
     let status = loop {
         if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
@@ -245,10 +267,8 @@ pub fn fetch(dir: &Path) -> Result<(), String> {
     if status.success() {
         return Ok(());
     }
-    let mut stderr = String::new();
-    if let Some(mut pipe) = child.stderr.take() {
-        let _ = std::io::Read::read_to_string(&mut pipe, &mut stderr);
-    }
+    let bytes = reader.join().unwrap_or_default();
+    let stderr = String::from_utf8_lossy(&bytes);
     // git ends with the line that matters ("fatal: Could not read from remote repository.").
     let last = stderr.lines().rev().find(|l| !l.trim().is_empty());
     Err(last.map_or_else(

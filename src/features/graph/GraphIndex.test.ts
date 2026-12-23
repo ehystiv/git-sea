@@ -52,6 +52,20 @@ describe("GraphIndex", () => {
     expect(index.maxLane).toBe(3);
   });
 
+  it("finds HEAD's commit wherever it is", () => {
+    const index = fakeIndex(history);
+    expect(index.headIndex()).toBeNull();
+    index.setRefs([
+      { commit: "m", name: "newer", kind: "Branch" },
+      { commit: "base", name: "main", kind: "Head" },
+    ]);
+    expect(index.headRef()?.name).toBe("main");
+    expect(index.headIndex()).toBe(index.indexOf("base"));
+    // A filter can leave HEAD's commit out of the view.
+    index.setRefs([{ commit: "elsewhere", name: "HEAD", kind: "Head" }]);
+    expect(index.headIndex()).toBeNull();
+  });
+
   it("groups ref labels by commit and forgets everything on reset", () => {
     const index = fakeIndex(history);
     index.setRefs([

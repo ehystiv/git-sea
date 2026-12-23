@@ -25,7 +25,7 @@ import { GraphCanvas, type GraphCanvasHandle } from "../graph/GraphCanvas";
 import { divergence, divergenceEmphasis } from "../graph/range";
 import { firstParentIndex } from "../graph/firstParent";
 import { useCompressedIndex, useProjectedIndex } from "../graph/useCompressedIndex";
-import { usePalette, usePaletteSource } from "../palette/paletteStore";
+import { usePaletteSource } from "../palette/paletteStore";
 import { pullBadges } from "../pulls/pulls";
 import { usePullRequests } from "../pulls/usePullRequests";
 import { replayChoices, type ReplayChoices, type ReplayPicks } from "../replay/choices";
@@ -47,7 +47,7 @@ import { formatCount, shortHash, splitPath } from "../../lib/format";
 import { blobToBase64 } from "../graph/snapshot";
 import { commands } from "../../lib/bindings";
 import { useT, type Messages } from "../../lib/i18n";
-import { headCommitId } from "./head";
+import { currentHead, headCommitId } from "./head";
 import { headBranch } from "../notifications/notices";
 import { useChangeNotifications } from "../notifications/useChangeNotifications";
 import { normalizePath } from "../../app/tabsLogic";
@@ -58,6 +58,7 @@ import { commitMenuItems } from "./commitMenu";
 import { emptyHistory, go, visit, type SelectionHistory } from "./history";
 import { useRepoWeb } from "./useRepoWeb";
 import { hasModKey, modShortcut } from "../../lib/platform";
+import { isViewKey, modalOpen } from "../../lib/viewKeys";
 import { useDrawer } from "./useDrawer";
 import { useFetchStatus } from "./useFetchStatus";
 import { useRepoChanges } from "./useRepoChanges";
@@ -161,8 +162,13 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
   }
   const [panelWidth, setPanelWidth] = useState(PANEL_DEFAULT);
   const graphRef = useRef<GraphCanvasHandle>(null);
-  const head = describeHead(repo.head, m);
   const { index, reload } = stream;
+  const { head, refCount } = useMemo(() => {
+    // Before the refs arrive, what the repository was opened with.
+    if (index.refs.size === 0) return { head: describeHead(repo.head, m), refCount: repo.refCount };
+    const labels = [...index.refs.values()].flat();
+    return { head: describeHead(currentHead(index.headRef(), repo.head), m), refCount: labels.filter((l) => l.name !== "HEAD").length };
+  }, [index, stream.version, repo, m]);
   const flow = useFlow((s) => s.enabled);
   const toggleFlow = useFlow((s) => s.toggle);
   const sea = useSea((s) => s.enabled);
@@ -193,6 +199,9 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
       void queryClient.invalidateQueries({ queryKey: ["cleanup", repo.sessionId] });
       void queryClient.invalidateQueries({ queryKey: ["reflog", repo.sessionId] });
       void queryClient.invalidateQueries({ queryKey: ["worktrees", repo.sessionId] });
+      // The remote can have changed, and so the notes and the mailmap that the details show.
+      void queryClient.invalidateQueries({ queryKey: ["repo-web", repo.sessionId] });
+      void queryClient.invalidateQueries({ queryKey: ["commit-details", repo.sessionId] });
     }, [reload, queryClient, repo.sessionId]),
   );
 
@@ -474,10 +483,8 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
   useEffect(() => {
     if (!active) return;
     function onKeyDown(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null;
-      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-      const onButton = target?.tagName === "BUTTON";
-      if (typing || event.metaKey || event.ctrlKey || event.altKey || usePalette.getState().open) return;
+      const onButton = (event.target as HTMLElement | null)?.tagName === "BUTTON";
+      if (event.metaKey || event.ctrlKey || event.altKey || !isViewKey(event.target)) return;
       if (event.key === "Enter" && !onButton) {
         event.preventDefault();
         if (panelAllowed) setPanelOpen((open) => !open);
@@ -542,7 +549,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
   useEffect(() => {
     if (!active) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (!hasModKey(event) || event.shiftKey || usePalette.getState().open) return;
+      if (!hasModKey(event) || event.shiftKey || modalOpen()) return;
       if (event.code === "KeyB" && !event.altKey) {
         event.preventDefault();
         useSidebarWidth.getState().toggleCollapsed();
@@ -665,9 +672,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
   const toggleFilter = useCallback((ref: RefFilter) => setBranchFilter((filter) => toggleRef(filter, ref)), []);
 
   const goHead = useCallback(() => {
-    // The refs are fresher than `repo.head`, which is from when the tab opened.
-    const head = [...index.refs.values()].flat().find((l) => l.kind === "Head");
-    const id = head?.commit ?? headCommitId(repo.head);
+    const id = headCommitId(currentHead(index.headRef(), repo.head));
     if (id !== null) selectById(id);
   }, [index, repo.head, selectById]);
 
@@ -893,7 +898,7 @@ export function RepoView({ repo, visible, active, split, onSplit, onClose, onOpe
         </button>
         <Badge color={0}>{head.label}</Badge>
         {head.detail && <code className={styles.detail}>{head.detail}</code>}
-        <span className={styles.meta}>{m.repo.refs(formatCount(repo.refCount))}</span>
+        <span className={styles.meta}>{m.repo.refs(formatCount(refCount))}</span>
         {repo.isBare && <span className={styles.meta}>bare</span>}
 
         <div className={styles.seg} role="tablist" aria-label={m.repo.views}>

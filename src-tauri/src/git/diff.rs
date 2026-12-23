@@ -545,6 +545,13 @@ pub fn build_hunks(old: &str, new: &str) -> (Vec<Hunk>, bool) {
         }
         context(&mut lines, &mut o, &mut n, old_to);
 
+        // A single hunk can be the whole of a big file: it is cut too.
+        let cut = emitted + lines.len() > MAX_DIFF_LINES;
+        if cut {
+            lines.truncate(MAX_DIFF_LINES - emitted);
+            o = old_from + lines.iter().filter(|l| l.old_no.is_some()).count();
+            n = new_from + lines.iter().filter(|l| l.new_no.is_some()).count();
+        }
         emitted += lines.len();
         hunks.push(Hunk {
             old_start: count(old_from + 1),
@@ -554,7 +561,7 @@ pub fn build_hunks(old: &str, new: &str) -> (Vec<Hunk>, bool) {
             lines,
         });
         if emitted >= MAX_DIFF_LINES {
-            return (hunks, j + 1 < changes.len());
+            return (hunks, cut || j + 1 < changes.len());
         }
         i = j + 1;
     }
@@ -626,6 +633,18 @@ mod tests {
         let (hunks, _) = build_hunks("a\nb\n", "");
         assert_eq!(kinds(&hunks[0]), "--");
         assert_eq!((hunks[0].new_start, hunks[0].new_lines), (1, 0));
+    }
+
+    #[test]
+    fn a_hunk_longer_than_the_limit_is_cut() {
+        let new = "x\n".repeat(MAX_DIFF_LINES + 5);
+        let (hunks, truncated) = build_hunks("old\n", &new);
+        assert!(truncated);
+        assert_eq!(hunks[0].lines.len(), MAX_DIFF_LINES);
+        assert_eq!((hunks[0].old_lines, hunks[0].new_lines), (1, 19_999));
+        let (hunks, truncated) = build_hunks("", &"x\n".repeat(MAX_DIFF_LINES));
+        assert!(!truncated);
+        assert_eq!(hunks[0].lines.len(), MAX_DIFF_LINES);
     }
 
     #[test]

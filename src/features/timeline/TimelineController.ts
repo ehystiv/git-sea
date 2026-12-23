@@ -1,6 +1,7 @@
 import { LANGUAGE_CHANGED } from "../../lib/i18n";
 import type { MinimapFrame } from "../graph/MinimapOverlay";
 import { snapshotCanvas, toPng } from "../graph/snapshot";
+import { isViewKey } from "../../lib/viewKeys";
 import { hasModKey, IS_MAC } from "../../lib/platform";
 import { THEME_CHANGED } from "../../lib/theme";
 import type { Emphasis } from "../graph/emphasis";
@@ -403,6 +404,11 @@ export class TimelineController {
     });
     on("pointermove", (e) => this.onPointerMove(e));
     on("pointerup", (e) => this.onPointerUp(e));
+    // The system took the pointer (a gesture, a lost touch): there is no pointerup.
+    on("pointercancel", () => {
+      this.drag = null;
+      this.canvas.style.cursor = "grab";
+    });
     on("pointerleave", () => this.setHover(null));
     on("wheel", (e) => this.onWheel(e), { passive: false });
 
@@ -518,10 +524,7 @@ export class TimelineController {
 
   private onKeyDown(e: KeyboardEvent): void {
     if (!this.active || !this.keyboard) return;
-    const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
-      return;
-    }
+    if (!isViewKey(e.target)) return;
 
     if (hasModKey(e) && !e.altKey) {
       if (e.key === "=" || e.key === "+") this.zoomBy(ZOOM_STEP);
@@ -541,7 +544,7 @@ export class TimelineController {
 
     if (e.key === "h" && performance.now() - this.pendingG < 600) {
       this.pendingG = 0;
-      return goto(0);
+      return goto(this.index.headIndex() ?? 0);
     }
 
     switch (e.key) {

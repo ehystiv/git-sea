@@ -186,3 +186,34 @@ fn editing_the_mailmap_is_reported_apart() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn changes_that_never_settle_are_reported_anyway() {
+    let dir = scratch("watch-busy");
+    std::fs::create_dir_all(&dir).unwrap();
+    git(&dir, &["init", "-q", "-b", "main"]);
+    let (tx, rx) = mpsc::channel();
+    let _watcher = RepoWatcher::start_worktree(
+        &dir,
+        &dir.join(".git"),
+        move || {
+            let _ = tx.send(());
+        },
+        || (),
+    )
+    .expect("watcher");
+
+    // A build that writes to its log without a pause long enough to count as settled.
+    let started = std::time::Instant::now();
+    let mut reported = false;
+    while !reported && started.elapsed() < Duration::from_secs(15) {
+        std::fs::write(
+            dir.join("build.log"),
+            format!("{}\n", started.elapsed().as_nanos()),
+        )
+        .unwrap();
+        reported = rx.recv_timeout(Duration::from_millis(50)).is_ok();
+    }
+    assert!(reported);
+    let _ = std::fs::remove_dir_all(&dir);
+}

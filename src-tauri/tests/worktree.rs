@@ -153,3 +153,61 @@ fn a_linked_worktree_has_its_own_changes() {
     );
     let _ = std::fs::remove_dir_all(&linked);
 }
+
+fn git(dir: &Path, args: &[&str]) {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn line_endings_converted_by_git_are_not_changes() {
+    let dir = fixture("line_endings_converted_by_git_are_not_changes");
+    // As on Windows: CRLF on disk, LF in the repository.
+    git(&dir, &["config", "core.autocrlf", "true"]);
+    std::fs::write(dir.join("staged.txt"), "one\r\nTWO\r\nthree\r\n").unwrap();
+
+    let repo = gix::open(&dir).unwrap();
+    let status = worktree_status(&repo).unwrap();
+    let file = status
+        .unstaged
+        .iter()
+        .find(|f| f.path == "staged.txt")
+        .unwrap();
+    assert_eq!((file.additions, file.deletions), (Some(1), Some(0)));
+    let diff = worktree_diff(&repo, "staged.txt", None, false).unwrap();
+    let added: Vec<&str> = diff.hunks[0]
+        .lines
+        .iter()
+        .filter(|l| l.kind != LineKind::Context)
+        .map(|l| l.text.as_str())
+        .collect();
+    assert_eq!(added, ["three"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_filtered_file_is_compared_as_git_stores_it() {
+    let dir = fixture("a_filtered_file_is_compared_as_git_stores_it");
+    git(&dir, &["config", "filter.lower.clean", "tr A-Z a-z"]);
+    std::fs::write(dir.join(".gitattributes"), "staged.txt filter=lower\n").unwrap();
+    std::fs::write(dir.join("staged.txt"), "ONE\nTWO\nTHREE\n").unwrap();
+
+    let diff = worktree_diff(&gix::open(&dir).unwrap(), "staged.txt", None, false).unwrap();
+    let changed: Vec<&str> = diff.hunks[0]
+        .lines
+        .iter()
+        .filter(|l| l.kind == LineKind::Add)
+        .map(|l| l.text.as_str())
+        .collect();
+    assert_eq!(changed, ["two", "three"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

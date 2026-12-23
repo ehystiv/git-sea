@@ -106,11 +106,11 @@ export function useCommitStream(sessionId: string, only: RefFilter[] | null = nu
       .loadCommits(sessionId, onlyKey === "" ? null : (JSON.parse(onlyKey) as RefFilter[]), channel)
       .then((result) => {
         if (active && result.status === "error") {
-          setState((prev) => ({ ...prev, status: "error", error: result.error.message }));
+          setState((prev) => ({ ...prev, status: "error", refreshing: false, error: result.error.message }));
         }
       })
       .catch((error: unknown) => {
-        if (active) setState((prev) => ({ ...prev, status: "error", error: String(error) }));
+        if (active) setState((prev) => ({ ...prev, status: "error", refreshing: false, error: String(error) }));
       });
 
     return () => {

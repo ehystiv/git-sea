@@ -108,7 +108,8 @@ pub fn fetch_runs(providers: &[CiProvider], remote: Option<&RemoteRepo>) -> CiRu
         report.providers.push(CiProviderState {
             provider,
             access,
-            has_saved_token: auth::keychain_get(provider).is_some(),
+            has_saved_token: remote
+                .is_some_and(|remote| auth::keychain_get(provider, &remote.host).is_some()),
             has_cli: auth::has_cli(provider),
         });
     }

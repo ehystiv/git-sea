@@ -57,11 +57,13 @@ export function useCi(sessionId: string, active: boolean) {
 
   const setToken = useCallback(
     async (provider: CiProvider, token: string | null) => {
-      const result = await commands.ciSetToken(provider, token);
+      const result = await commands.ciSetToken(sessionId, provider, token);
       if (result.status === "error") throw new CommandError(result.error);
       refreshRuns();
+      // The pull requests are read with the same token.
+      void queryClient.invalidateQueries({ queryKey: ["pulls", sessionId] });
     },
-    [refreshRuns],
+    [refreshRuns, queryClient, sessionId],
   );
 
   return {

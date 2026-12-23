@@ -133,7 +133,9 @@ pub struct RepoWeb {
 /// Reads `git@host:path.git`, `ssh://user@host:port/path`, `https://user@host/path.git` and the like.
 pub fn parse(url: &str) -> Option<RemoteRepo> {
     let url = url.trim();
-    let (host, path) = if let Some((_, rest)) = url.split_once("://") {
+    let mut ssh = true;
+    let (host, path) = if let Some((scheme, rest)) = url.split_once("://") {
+        ssh = scheme.contains("ssh");
         let (authority, path) = rest.split_once('/')?;
         let host = authority.rsplit('@').next()?;
         let host = host.split(':').next()?;
@@ -152,10 +154,29 @@ pub fn parse(url: &str) -> Option<RemoteRepo> {
     if host.is_empty() || path.is_empty() {
         return None;
     }
+    let host = host.to_ascii_lowercase();
     Some(RemoteRepo {
-        host: host.to_ascii_lowercase(),
+        host: if ssh { web_host(host) } else { host },
         path: path.to_owned(),
     })
+}
+
+/// The web host of an SSH one: the services answer on port 443 under another name, and who has two
+/// accounts tells them apart in `~/.ssh/config` with aliases, by custom `github.com-work`.
+fn web_host(host: String) -> String {
+    match host.as_str() {
+        "ssh.github.com" => return "github.com".to_owned(),
+        "altssh.gitlab.com" => return "gitlab.com".to_owned(),
+        "altssh.bitbucket.org" => return "bitbucket.org".to_owned(),
+        _ => {}
+    }
+    ["github.com", "gitlab.com", "bitbucket.org"]
+        .into_iter()
+        .find(|service| {
+            host.strip_prefix(service)
+                .is_some_and(|rest| rest.starts_with('-'))
+        })
+        .map_or(host, ToOwned::to_owned)
 }
 
 /// The remote whose CI to look at: `origin` when there is one, else the first.
@@ -198,6 +219,23 @@ mod tests {
             "bitbucket.org",
             "ws/repo",
         );
+        expect(
+            "git@github.com-work:owner/repo.git",
+            "github.com",
+            "owner/repo",
+        );
+        expect(
+            "ssh://git@ssh.github.com:443/owner/repo.git",
+            "github.com",
+            "owner/repo",
+        );
+        expect(
+            "git@altssh.bitbucket.org:ws/repo.git",
+            "bitbucket.org",
+            "ws/repo",
+        );
+        expect("https://github.com-x.net/a/b", "github.com-x.net", "a/b");
+        expect("git@github.community:a/b", "github.community", "a/b");
         assert_eq!(parse("/Users/me/repo"), None);
         assert_eq!(parse("../repo"), None);
     }

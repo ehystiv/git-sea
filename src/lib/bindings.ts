@@ -102,8 +102,11 @@ export const commands = {
 	ciOverview: (sessionId: string) => typedError<CiOverview, AppError>(__TAURI_INVOKE("ci_overview", { sessionId })),
 	/**  Recent runs of the CI services the repository's workflows belong to. Calls their APIs. */
 	ciRuns: (sessionId: string) => typedError<CiRunsReport, AppError>(__TAURI_INVOKE("ci_runs", { sessionId })),
-	/**  Saves the token for a CI service in the Keychain; None removes it. */
-	ciSetToken: (provider: CiProvider, token: string | null) => typedError<null, AppError>(__TAURI_INVOKE("ci_set_token", { provider, token })),
+	/**
+	 *  Saves the token for a CI service in the Keychain; None removes it. A GitHub or GitLab token is
+	 *  saved for the server of the repository's main remote, and only ever sent there.
+	 */
+	ciSetToken: (sessionId: string, provider: CiProvider, token: string | null) => typedError<null, AppError>(__TAURI_INVOKE("ci_set_token", { sessionId, provider, token })),
 	/**
 	 *  The recently updated pull requests (GitHub) or merge requests (GitLab) of the main remote's
 	 *  project. Calls the service's API.

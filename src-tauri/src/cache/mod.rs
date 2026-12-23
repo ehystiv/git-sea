@@ -11,6 +11,7 @@
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 
@@ -20,20 +21,21 @@ use crate::graph::lanes::GraphRow;
 
 /// Bump when the file layout or the lane algorithm changes: older files are then ignored (and
 /// removed by `sweep`).
-const FORMAT_VERSION: u32 = 4;
+const FORMAT_VERSION: u32 = 5;
 /// Smaller histories load instantly, so they are not worth a file.
 pub const MIN_CACHED_COMMITS: usize = 1_000;
 /// Files kept in the cache directory; the least recently written go first.
 const MAX_FILES: usize = 30;
 const EXTENSION: &str = "graph";
 
-/// What the graph was built from: every ref with the commit it pointed to, in a fixed order, and
-/// the mailmap that named the authors. Compared whole rather than hashed, so a stale file can
+/// What the graph was built from: every ref with the commit it pointed to, in a fixed order, the
+/// mailmap that named the authors, and where the history of a shallow clone ends. Compared whole rather than hashed, so a stale file can
 /// never pass for a fresh one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Fingerprint {
     refs: Vec<(u8, String, String)>,
     mailmap: Vec<String>,
+    shallow: Vec<String>,
 }
 
 impl Fingerprint {
@@ -52,6 +54,7 @@ impl Fingerprint {
         Self {
             refs: entries,
             mailmap: Vec::new(),
+            shallow: Vec::new(),
         }
     }
 
@@ -59,6 +62,13 @@ impl Fingerprint {
     #[must_use]
     pub fn with_mailmap(mut self, mailmap: &Mailmap) -> Self {
         self.mailmap = crate::git::mailmap::entries(mailmap);
+        self
+    }
+
+    /// The same refs, in a clone whose history ends at the commits in `boundary`.
+    #[must_use]
+    pub fn with_shallow(mut self, boundary: &[gix::ObjectId]) -> Self {
+        self.shallow = boundary.iter().map(ToString::to_string).collect();
         self
     }
 }
@@ -146,7 +156,10 @@ pub fn store(
     })
     .map_err(io::Error::other)?;
 
-    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
+    // The same repository can be open in two tabs, storing its graph at the same time.
+    static STORED: AtomicU64 = AtomicU64::new(0);
+    let n = STORED.fetch_add(1, Ordering::Relaxed);
+    let tmp = path.with_extension(format!("tmp-{}-{n}", std::process::id()));
     let mut file = fs::File::create(&tmp)?;
     file.write_all(&bytes)?;
     file.sync_all()?;
@@ -223,7 +236,7 @@ pub fn sweep(dir: &Path) -> u32 {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
         let leftover =
-            name.contains(".tmp-") && !name.ends_with(&format!(".tmp-{}", std::process::id()));
+            name.contains(".tmp-") && !name.contains(&format!(".tmp-{}-", std::process::id()));
         let dead = path.extension().is_some_and(|x| x == EXTENSION)
             && !owner(&path).is_some_and(|git_dir| git_dir.exists());
         if (leftover || dead) && fs::remove_file(&path).is_ok() {
@@ -371,6 +384,21 @@ mod tests {
             )
             .is_none()
         );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn deepening_a_shallow_clone_makes_the_cache_stale() {
+        let dir = scratch("shallow");
+        let git_dir = Path::new("/repos/s/.git");
+        let path = path_for(&dir, git_dir);
+        let refs = [label("main", "c", RefKind::Head)];
+        let cut = gix::ObjectId::null(gix::hash::Kind::Sha1);
+        let shallow = Fingerprint::of(&refs).with_shallow(&[cut]);
+        store(&path, git_dir, &shallow, &graph()).unwrap();
+
+        assert!(load(&path, git_dir, &shallow).is_some());
+        assert!(load(&path, git_dir, &Fingerprint::of(&refs)).is_none());
         let _ = fs::remove_dir_all(&dir);
     }
 
