@@ -2,7 +2,7 @@
 
 Every release of git-sea, generated from the commit messages.
 
-## 1.0.0 (2026-12-23)
+## 1.0.0 (2026-12-24)
 
 ### Fixes
 
