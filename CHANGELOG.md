@@ -2,6 +2,12 @@
 
 Every release of git-sea, generated from the commit messages.
 
+## 1.0.0 (2026-12-24)
+
+### Fixes
+
+- Open shallow clones, compare local changes as git stores them, keep tokens to their server; a token saved for a self-hosted GitHub or GitLab must be entered again (#66)
+
 ## 0.10.1 (2026-12-21)
 
 ### Dependencies

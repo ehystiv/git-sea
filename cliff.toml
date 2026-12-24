@@ -32,6 +32,7 @@ commit_preprocessors = [
   { pattern = '^chore: prepare git-sea for a public launch \(#6\)', replace = "feat(settings): turn the background fetch off and copy diagnostics for a bug report (#6)" },
   { pattern = '^chore\(deps\): bump the rust group across 1 directory with 5 updates \(#58\)', replace = "chore(deps): update Tauri to 2.13.1, serde and tracing (#58)" },
   { pattern = '^chore\(deps\): bump the frontend group across 1 directory with 5 updates \(#59\)', replace = "chore(deps): update the Tauri CLI, Vite and TanStack Virtual (#59)" },
+  { pattern = 'keep tokens to their server \(#66\)', replace = "keep tokens to their server; a token saved for a self-hosted GitHub or GitLab must be entered again (#66)" },
 ]
 commit_parsers = [
   { message = "^feat", group = "<!-- 0 -->Features" },
