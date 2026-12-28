@@ -2,6 +2,13 @@
 
 Every release of git-sea, generated from the commit messages.
 
+## 1.0.1 (2026-12-28)
+
+### Dependencies
+
+- **deps:** Update notify to 9.0.1 (#68)
+- **deps:** Update Shiki, TanStack Virtual, TanStack Query, Zustand and the build tools (#69)
+
 ## 1.0.0 (2026-12-24)
 
 ### Fixes
