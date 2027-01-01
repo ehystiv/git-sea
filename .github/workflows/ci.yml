@@ -101,7 +101,7 @@ jobs:
       - name: Frontend dependencies
         run: pnpm audit --prod
 
-      - uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2
         with:
           tool: cargo-audit
 
