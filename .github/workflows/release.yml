@@ -149,7 +149,7 @@ jobs:
       # The updater artifacts (and `latest.json`, which the app reads to find updates) are signed
       # with the key in the TAURI_SIGNING_PRIVATE_KEY secret; its public half is in tauri.conf.json.
       - name: Build (and upload to the draft release)
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
